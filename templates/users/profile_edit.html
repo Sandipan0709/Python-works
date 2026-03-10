@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+
+{% block title %}Edit Profile — DataPulse{% endblock %}
+{% block page_title %}Edit Profile{% endblock %}
+{% block nav_profile %}active{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card animate-in">
+      <div class="card-header">
+        <span class="card-title"><i class="ph ph-pencil" style="margin-right:8px;color:var(--accent-purple);"></i>Edit Profile</span>
+      </div>
+      <div class="card-body" style="padding:28px;">
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label">First Name</label>
+              <input type="text" name="first_name" class="form-control" value="{{ form.first_name.value|default:'' }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Last Name</label>
+              <input type="text" name="last_name" class="form-control" value="{{ form.last_name.value|default:'' }}">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Company</label>
+            <input type="text" name="company" class="form-control" value="{{ form.company.value|default:'' }}">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Job Title</label>
+            <input type="text" name="job_title" class="form-control" value="{{ form.job_title.value|default:'' }}">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Bio</label>
+            <textarea name="bio" class="form-control" rows="3">{{ form.bio.value|default:'' }}</textarea>
+          </div>
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label class="form-label">Phone</label>
+              <input type="text" name="phone" class="form-control" value="{{ form.phone.value|default:'' }}">
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;">
+            <button type="submit" class="btn-primary-custom"><i class="ph ph-check"></i> Save Changes</button>
+            <a href="{% url 'users:profile' %}" class="btn-outline-custom">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

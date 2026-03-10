@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+
+{% block title %}API Documentation — DataPulse{% endblock %}
+{% block page_title %}API Documentation{% endblock %}
+{% block nav_api %}active{% endblock %}
+
+{% block content %}
+<div class="animate-in" style="margin-bottom:24px;">
+  <h1 style="font-size:22px;font-weight:800;color:var(--text-primary);margin:0 0 6px;">REST API Reference</h1>
+  <p style="font-size:14px;color:var(--text-secondary);margin:0;">Base URL: <code style="font-family:var(--font-mono);background:var(--bg-elevated);padding:2px 8px;border-radius:4px;color:var(--accent-cyan);">/api/v1/</code></p>
+</div>
+
+<!-- Auth section -->
+{% for section in sections %}{% endfor %}
+
+{% for endpoint in endpoints %}{% endfor %}
+
+<div class="row g-3">
+  <div class="col-lg-8">
+
+    <!-- Authentication -->
+    <div class="card animate-in delay-1 mb-3">
+      <div class="card-header"><span class="card-title"><i class="ph ph-lock" style="margin-right:8px;color:var(--accent-amber);"></i>Authentication</span></div>
+      <div class="card-body">
+        <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px;">All API endpoints require token authentication. Obtain your token:</p>
+        <div style="background:var(--bg-elevated);border:1px solid var(--border);border-radius:8px;padding:16px;font-family:var(--font-mono);font-size:12px;margin-bottom:12px;">
+          <div style="color:var(--text-muted);margin-bottom:6px;"># Get token</div>
+          <div style="color:var(--accent-emerald);">POST /api/v1/auth/token/</div>
+          <div style="color:var(--text-secondary);margin-top:8px;">{"email": "you@example.com", "password": "yourpassword"}</div>
+        </div>
+        <div style="background:var(--bg-elevated);border:1px solid var(--border);border-radius:8px;padding:16px;font-family:var(--font-mono);font-size:12px;">
+          <div style="color:var(--text-muted);margin-bottom:6px;"># Use token in requests</div>
+          <div style="color:var(--accent-purple);">Authorization: Token your-token-here</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Endpoints -->
+    {% for group in api_groups %}
+    <div class="card animate-in delay-2 mb-3">
+      <div class="card-header"><span class="card-title">{{ group.title }}</span></div>
+      <div class="card-body" style="padding:0;">
+        {% for ep in group.endpoints %}
+        <div style="display:flex;align-items:flex-start;gap:12px;padding:14px 20px;border-bottom:1px solid rgba(42,42,69,0.5);">
+          <span style="font-family:var(--font-mono);font-size:11px;font-weight:700;padding:3px 8px;border-radius:4px;flex-shrink:0;
+            {% if ep.method == 'GET' %}background:rgba(16,185,129,0.12);color:var(--accent-emerald);
+            {% elif ep.method == 'POST' %}background:rgba(34,211,238,0.12);color:var(--accent-cyan);
+            {% elif ep.method == 'DELETE' %}background:rgba(244,63,94,0.12);color:var(--accent-rose);
+            {% else %}background:rgba(124,111,247,0.12);color:var(--accent-purple);{% endif %}">
+            {{ ep.method }}
+          </span>
+          <div>
+            <div style="font-family:var(--font-mono);font-size:12px;color:var(--text-primary);margin-bottom:3px;">{{ ep.path }}</div>
+            <div style="font-size:12px;color:var(--text-muted);">{{ ep.description }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% empty %}
+
+    <!-- Static endpoint docs -->
+    <div class="card animate-in delay-2 mb-3">
+      <div class="card-header"><span class="card-title"><i class="ph ph-database" style="margin-right:8px;color:var(--accent-purple);"></i>Datasets</span></div>
+      <div class="card-body" style="padding:0;">
+        {% for row in "GET /api/v1/datasets/|List all datasets,POST /api/v1/datasets/|Upload a new dataset,GET /api/v1/datasets/{id}/|Get dataset details,DELETE /api/v1/datasets/{id}/|Delete a dataset" %}
+        {% endfor %}
+        <div style="display:flex;align-items:flex-start;gap:12px;padding:13px 20px;border-bottom:1px solid rgba(42,42,69,0.5);">
+          <span style="font-family:var(--font-mono);font-size:11px;font-weight:700;padding:3px 8px;border-radius:4px;background:rgba(16,185,129,0.12);color:var(--accent-emerald);flex-shrink:0;">GET</span>
+          <div><div style="font-family:var(--font-mono);font-size:12px;color:var(--text-primary);">/api/v1/datasets/</div><div style="font-size:12px;color:var(--text-muted);">List all datasets for current user</div></div>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:12px;padding:13px 20px;border-bottom:1px solid rgba(42,42,69,0.5);">
+          <span style="font-family:var(--font-mono);font-size:11px;font-weight:700;padding:3px 8px;border-radius:4px;background:rgba(34,211,238,0.12);color:var(--accent-cyan);flex-shrink:0;">POST</span>
+          <div><div style="font-family:var(--font-mono);font-size:12px;color:var(--text-primary);">/api/v1/datasets/</div><div style="font-size:12px;color:var(--text-muted);">Upload a new dataset (multipart/form-data)</div></div>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:12px;padding:13px 20px;border-bottom:1px solid rgba(42,42,69,0.5);">
+          <span style="font-family:var(--font-mono);font-size:11px;font-weight:700;padding:3px 8px;border-radius:4px;background:rgba(16,185,129,0.12);color:var(--accent-emerald);flex-shrink:0;">GET</span>
+          <div><div style="font-family:var(--font-mono);font-size:12px;color:var(--text-primary);">/api/v1/datasets/{id}/</div><div style="font-size:12px;color:var(--text-muted);">Retrieve dataset metadata</div></div>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:12px;padding:13px 20px;">
+          <span style="font-family:var(--font-mono);font-size:11px;font-weight:700;padding:3px 8px;border-radius:4px;background:rgba(244,63,94,0.12);color:var(--accent-rose);flex-shrink:0;">DEL</span>
+          <div><div style="font-family:var(--font-mono);font-size:12px;color:var(--text-primary);">/api/v1/datasets/{id}/</div><div style="font-size:12px;color:var(--text-muted);">Delete a dataset permanently</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card animate-in delay-3 mb-3">
+      <div class="card-header"><span class="card-title"><i class="ph ph-chart-bar" style="margin-right:8px;color:var(--accent-cyan);"></i>Analytics</span></div>
+      <div class="card-body" style="padding:0;">
+        <div style="display:flex;align-items:flex-start;gap:12px;padding:13px 20px;border-bottom:1px solid rgba(42,42,69,0.5);">
+          <span style="font-family:var(--font-mono);font-size:11px;font-weight:700;padding:3px 8px;border-radius:4px;background:rgba(16,185,129,0.12);color:var(--accent-emerald);flex-shrink:0;">GET</span>
+          <div><div style="font-family:var(--font-mono);font-size:12px;color:var(--text-primary);">/api/v1/analytics/{dataset_id}/</div><div style="font-size:12px;color:var(--text-muted);">Full analytics result for a dataset</div></div>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:12px;padding:13px 20px;border-bottom:1px solid rgba(42,42,69,0.5);">
+          <span style="font-family:var(--font-mono);font-size:11px;font-weight:700;padding:3px 8px;border-radius:4px;background:rgba(16,185,129,0.12);color:var(--accent-emerald);flex-shrink:0;">GET</span>
+          <div><div style="font-family:var(--font-mono);font-size:12px;color:var(--text-primary);">/api/v1/analytics/{dataset_id}/kpis/</div><div style="font-size:12px;color:var(--text-muted);">KPI summary (revenue, quality score, etc.)</div></div>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:12px;padding:13px 20px;">
+          <span style="font-family:var(--font-mono);font-size:11px;font-weight:700;padding:3px 8px;border-radius:4px;background:rgba(16,185,129,0.12);color:var(--accent-emerald);flex-shrink:0;">GET</span>
+          <div><div style="font-family:var(--font-mono);font-size:12px;color:var(--text-primary);">/api/v1/analytics/{dataset_id}/charts/{chart_name}/</div><div style="font-size:12px;color:var(--text-muted);">Chart data (revenue_trend, category_distribution, top_products, ...)</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card animate-in delay-4 mb-3">
+      <div class="card-header"><span class="card-title"><i class="ph ph-lightbulb" style="margin-right:8px;color:var(--accent-amber);"></i>Insights & Dashboard</span></div>
+      <div class="card-body" style="padding:0;">
+        <div style="display:flex;align-items:flex-start;gap:12px;padding:13px 20px;border-bottom:1px solid rgba(42,42,69,0.5);">
+          <span style="font-family:var(--font-mono);font-size:11px;font-weight:700;padding:3px 8px;border-radius:4px;background:rgba(16,185,129,0.12);color:var(--accent-emerald);flex-shrink:0;">GET</span>
+          <div><div style="font-family:var(--font-mono);font-size:12px;color:var(--text-primary);">/api/v1/insights/{dataset_id}/</div><div style="font-size:12px;color:var(--text-muted);">All insights for a dataset</div></div>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:12px;padding:13px 20px;border-bottom:1px solid rgba(42,42,69,0.5);">
+          <span style="font-family:var(--font-mono);font-size:11px;font-weight:700;padding:3px 8px;border-radius:4px;background:rgba(16,185,129,0.12);color:var(--accent-emerald);flex-shrink:0;">GET</span>
+          <div><div style="font-family:var(--font-mono);font-size:12px;color:var(--text-primary);">/api/v1/dashboard/summary/</div><div style="font-size:12px;color:var(--text-muted);">Aggregated user dashboard stats</div></div>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:12px;padding:13px 20px;">
+          <span style="font-family:var(--font-mono);font-size:11px;font-weight:700;padding:3px 8px;border-radius:4px;background:rgba(16,185,129,0.12);color:var(--accent-emerald);flex-shrink:0;">GET</span>
+          <div><div style="font-family:var(--font-mono);font-size:12px;color:var(--text-primary);">/api/v1/auth/me/</div><div style="font-size:12px;color:var(--text-muted);">Current user profile</div></div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+
+  </div>
+
+  <!-- Sidebar: Quick Start -->
+  <div class="col-lg-4">
+    <div class="card animate-in delay-2" style="position:sticky;top:calc(var(--topbar-h) + 20px);">
+      <div class="card-header"><span class="card-title"><i class="ph ph-rocket" style="margin-right:8px;color:var(--accent-emerald);"></i>Quick Start</span></div>
+      <div class="card-body">
+        <div style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;">Your API token:</div>
+        <div style="background:var(--bg-elevated);border:1px solid var(--border);border-radius:6px;padding:12px;font-family:var(--font-mono);font-size:11px;word-break:break-all;color:var(--accent-purple);">
+          Get it at: POST /api/v1/auth/token/
+        </div>
+        <div style="margin-top:16px;font-size:12px;color:var(--text-muted);font-family:var(--font-mono);">CURL example:</div>
+        <div style="background:var(--bg-elevated);border:1px solid var(--border);border-radius:6px;padding:12px;margin-top:6px;font-family:var(--font-mono);font-size:11px;line-height:1.7;color:var(--text-secondary);">
+          curl -H "Authorization: Token &lt;your-token&gt;" \<br>
+          &nbsp;&nbsp;{{ request.scheme }}://{{ request.get_host }}/api/v1/datasets/
+        </div>
+        <a href="/api/v1/" target="_blank" class="btn-outline-custom" style="width:100%;justify-content:center;margin-top:14px;font-size:13px;">
+          <i class="ph ph-arrow-square-out"></i> Open Browsable API
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

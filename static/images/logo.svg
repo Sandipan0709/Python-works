@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#7c6ff7"/>
+      <stop offset="100%" style="stop-color:#22d3ee"/>
+    </linearGradient>
+  </defs>
+  <!-- Outer circle -->
+  <circle cx="100" cy="100" r="90" fill="url(#g1)" opacity="0.15"/>
+  <!-- Pulse bars -->
+  <rect x="30" y="120" width="20" height="50" rx="4" fill="url(#g1)" opacity="0.6"/>
+  <rect x="58" y="90" width="20" height="80" rx="4" fill="url(#g1)" opacity="0.75"/>
+  <rect x="86" y="60" width="20" height="110" rx="4" fill="url(#g1)"/>
+  <rect x="114" y="75" width="20" height="95" rx="4" fill="url(#g1)" opacity="0.85"/>
+  <rect x="142" y="100" width="20" height="70" rx="4" fill="url(#g1)" opacity="0.7"/>
+  <!-- Trend line -->
+  <polyline points="40,115 68,85 96,55 124,70 152,95" fill="none" stroke="#22d3ee" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+  <!-- Dots on trend line -->
+  <circle cx="40" cy="115" r="4" fill="#22d3ee"/>
+  <circle cx="96" cy="55" r="5" fill="#7c6ff7"/>
+  <circle cx="152" cy="95" r="4" fill="#22d3ee"/>
+</svg>

@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete Dataset — DataPulse{% endblock %}
+{% block page_title %}Delete Dataset{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card animate-in" style="border-color:rgba(244,63,94,0.3);">
+      <div class="card-header" style="border-color:rgba(244,63,94,0.2);">
+        <span class="card-title" style="color:var(--accent-rose);"><i class="ph ph-trash" style="margin-right:8px;"></i>Confirm Delete</span>
+      </div>
+      <div class="card-body" style="padding:28px;">
+        <div style="text-align:center;margin-bottom:24px;">
+          <div style="font-size:52px;margin-bottom:12px;">🗑️</div>
+          <h2 style="font-size:18px;font-weight:700;color:var(--text-primary);margin-bottom:8px;">Delete "{{ dataset.name }}"?</h2>
+          <p style="font-size:14px;color:var(--text-secondary);">
+            This will permanently delete the dataset, all associated analytics results, and insights.
+            <strong style="color:var(--accent-rose);">This action cannot be undone.</strong>
+          </p>
+        </div>
+        <div style="background:var(--bg-elevated);border-radius:8px;padding:14px;margin-bottom:20px;font-size:13px;color:var(--text-muted);font-family:var(--font-mono);">
+          {{ dataset.row_count|default:0 }} rows · {{ dataset.file_size_mb }}MB · {{ dataset.file_type|upper }}
+        </div>
+        <div style="display:flex;gap:10px;">
+          <form method="post" style="flex:1;">
+            {% csrf_token %}
+            <button type="submit" style="width:100%;background:var(--accent-rose);color:white;border:none;padding:11px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;font-family:var(--font-display);">
+              <i class="ph ph-trash"></i> Yes, Delete Dataset
+            </button>
+          </form>
+          <a href="{% url 'datasets:detail' pk=dataset.pk %}" class="btn-outline-custom" style="flex:1;justify-content:center;">Cancel</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

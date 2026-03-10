@@ -1,0 +1,237 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}{{ dataset.name }} — DataPulse{% endblock %}
+{% block page_title %}Dataset Detail{% endblock %}
+{% block nav_datasets %}active{% endblock %}
+
+{% block content %}
+
+<!-- Breadcrumb -->
+<div class="animate-in" style="display:flex;align-items:center;gap:8px;margin-bottom:20px;font-size:13px;color:var(--text-muted);">
+  <a href="{% url 'datasets:list' %}" style="color:var(--text-muted);">Datasets</a>
+  <span>/</span>
+  <span style="color:var(--text-secondary);">{{ dataset.name|truncatechars:40 }}</span>
+</div>
+
+<!-- Header -->
+<div class="animate-in" style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:24px;">
+  <div>
+    <h1 style="font-size:22px;font-weight:800;color:var(--text-primary);margin:0 0 6px;">{{ dataset.name }}</h1>
+    {% if dataset.description %}
+    <p style="font-size:14px;color:var(--text-secondary);margin:0;">{{ dataset.description }}</p>
+    {% endif %}
+    <div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap;align-items:center;">
+      <span class="badge-status {{ dataset.status }}"><span class="badge-dot"></span>{{ dataset.get_status_display }}</span>
+      <span style="font-size:12px;color:var(--text-muted);font-family:var(--font-mono);">
+        Uploaded {{ dataset.created_at|date:"M d, Y" }}
+      </span>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <a href="{% url 'datasets:download' pk=dataset.pk %}" class="btn-outline-custom">
+      <i class="ph ph-download-simple"></i> Download
+    </a>
+    {% if dataset.is_ready %}
+    <a href="{% url 'analytics:results' dataset_id=dataset.pk %}" class="btn-primary-custom">
+      <i class="ph ph-chart-bar"></i> View Analytics
+    </a>
+    {% else %}
+    <form method="post" action="{% url 'analytics:run' dataset_id=dataset.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="btn-primary-custom">
+        <i class="ph ph-play"></i> Run Analytics
+      </button>
+    </form>
+    {% endif %}
+    <a href="{% url 'datasets:delete' pk=dataset.pk %}" class="btn-outline-custom" style="color:var(--accent-rose);border-color:rgba(244,63,94,0.3);">
+      <i class="ph ph-trash"></i>
+    </a>
+  </div>
+</div>
+
+<!-- Stats row -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card purple animate-in delay-1">
+      <div class="stat-icon purple"><i class="ph ph-rows"></i></div>
+      <div class="stat-value">{{ dataset.row_count|default:0|intcomma }}</div>
+      <div class="stat-label">Rows</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card cyan animate-in delay-2">
+      <div class="stat-icon cyan"><i class="ph ph-columns"></i></div>
+      <div class="stat-value">{{ dataset.column_count|default:0 }}</div>
+      <div class="stat-label">Columns</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card emerald animate-in delay-3">
+      <div class="stat-icon emerald"><i class="ph ph-shield-check"></i></div>
+      <div class="stat-value">{{ dataset.data_quality_score|default:0|floatformat:0 }}%</div>
+      <div class="stat-label">Quality Score</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card amber animate-in delay-4">
+      <div class="stat-icon amber"><i class="ph ph-hard-drive"></i></div>
+      <div class="stat-value">{{ dataset.file_size_mb }}MB</div>
+      <div class="stat-label">File Size</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Dataset Info Card -->
+  <div class="col-lg-5">
+    <div class="card animate-in delay-2 mb-3">
+      <div class="card-header">
+        <span class="card-title"><i class="ph ph-info" style="margin-right:8px;color:var(--accent-cyan);"></i>File Information</span>
+      </div>
+      <div class="card-body">
+        {% for label, val in info_rows %}
+        <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;">
+          <span style="color:var(--text-muted);">{{ label }}</span>
+          <span style="font-family:var(--font-mono);color:var(--text-secondary);">{{ val }}</span>
+        </div>
+        {% empty %}
+        <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;">
+          <span style="color:var(--text-muted);">Original filename</span>
+          <span style="font-family:var(--font-mono);font-size:12px;color:var(--text-secondary);">{{ dataset.original_filename|truncatechars:30 }}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;">
+          <span style="color:var(--text-muted);">File type</span>
+          <span style="font-family:var(--font-mono);color:var(--accent-cyan);text-transform:uppercase;">{{ dataset.file_type }}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;">
+          <span style="color:var(--text-muted);">File size</span>
+          <span style="font-family:var(--font-mono);color:var(--text-secondary);">{{ dataset.file_size_mb }} MB</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;">
+          <span style="color:var(--text-muted);">Rows</span>
+          <span style="font-family:var(--font-mono);color:var(--text-secondary);">{{ dataset.row_count|intcomma }}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;">
+          <span style="color:var(--text-muted);">Columns</span>
+          <span style="font-family:var(--font-mono);color:var(--text-secondary);">{{ dataset.column_count }}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;">
+          <span style="color:var(--text-muted);">Missing values</span>
+          <span style="font-family:var(--font-mono);color:{% if dataset.missing_values_count > 0 %}var(--accent-amber){% else %}var(--accent-emerald){% endif %};">{{ dataset.missing_values_count|intcomma }}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:7px 0;font-size:13px;">
+          <span style="color:var(--text-muted);">Duplicate rows</span>
+          <span style="font-family:var(--font-mono);color:{% if dataset.duplicate_rows_count > 0 %}var(--accent-amber){% else %}var(--accent-emerald){% endif %};">{{ dataset.duplicate_rows_count|intcomma }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Analytics Status Card -->
+    <div class="card animate-in delay-3">
+      <div class="card-header">
+        <span class="card-title"><i class="ph ph-lightning" style="margin-right:8px;color:var(--accent-amber);"></i>Analytics Status</span>
+      </div>
+      <div class="card-body">
+        {% if latest_result %}
+          {% if latest_result.status == 'completed' %}
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+            <div style="width:42px;height:42px;background:rgba(16,185,129,0.12);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;">✅</div>
+            <div>
+              <div style="font-weight:600;color:var(--text-primary);font-size:14px;">Analysis Complete</div>
+              <div style="font-size:12px;color:var(--text-muted);">{{ latest_result.created_at|date:"M d, Y H:i" }} · {{ latest_result.processing_time_s }}s</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <a href="{% url 'analytics:results' dataset_id=dataset.pk %}" class="btn-primary-custom" style="flex:1;justify-content:center;font-size:13px;">
+              <i class="ph ph-chart-bar"></i> View Dashboard
+            </a>
+          </div>
+          {% elif latest_result.status == 'running' %}
+          <div style="text-align:center;padding:16px;">
+            <div style="font-size:13px;color:var(--accent-cyan);">⚙ Analysis in progress...</div>
+          </div>
+          {% else %}
+          <div style="font-size:13px;color:var(--accent-rose);margin-bottom:12px;">✗ Last run failed: {{ latest_result.error_message|truncatechars:80 }}</div>
+          <form method="post" action="{% url 'analytics:run' dataset_id=dataset.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn-primary-custom" style="width:100%;justify-content:center;">
+              <i class="ph ph-arrows-clockwise"></i> Retry Analytics
+            </button>
+          </form>
+          {% endif %}
+        {% else %}
+        <div style="text-align:center;padding:16px;">
+          <div style="font-size:36px;margin-bottom:8px;">🔬</div>
+          <div style="font-size:13px;color:var(--text-secondary);margin-bottom:14px;">No analytics run yet.</div>
+          <form method="post" action="{% url 'analytics:run' dataset_id=dataset.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn-primary-custom" style="width:100%;justify-content:center;">
+              <i class="ph ph-play"></i> Run Analytics Now
+            </button>
+          </form>
+        </div>
+        {% endif %}
+
+        {% if insights_count > 0 %}
+        <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);text-align:center;font-size:13px;color:var(--text-secondary);">
+          <span style="color:var(--accent-amber);">{{ insights_count }}</span> insights generated
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Column Explorer -->
+  <div class="col-lg-7">
+    {% if dataset.columns_metadata.columns %}
+    <div class="card animate-in delay-2">
+      <div class="card-header">
+        <span class="card-title"><i class="ph ph-table" style="margin-right:8px;color:var(--accent-violet);"></i>Column Explorer</span>
+        <span style="font-size:11px;color:var(--text-muted);">{{ dataset.columns_metadata.columns|length }} columns detected</span>
+      </div>
+      <div style="overflow-x:auto;max-height:520px;overflow-y:auto;">
+        <table class="table-custom">
+          <thead>
+            <tr>
+              <th>Column Name</th>
+              <th>Data Type</th>
+              <th>Null %</th>
+              <th>Unique</th>
+              <th>Sample Values</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for col in dataset.columns_metadata.columns %}
+            <tr>
+              <td style="font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--text-primary);">{{ col.name }}</td>
+              <td><span style="font-family:var(--font-mono);font-size:10px;color:var(--accent-cyan);background:rgba(34,211,238,0.08);padding:2px 7px;border-radius:3px;">{{ col.dtype }}</span></td>
+              <td>
+                <span style="font-family:var(--font-mono);font-size:11px;color:{% if col.null_pct > 20 %}var(--accent-rose){% elif col.null_pct > 5 %}var(--accent-amber){% else %}var(--accent-emerald){% endif %};">
+                  {{ col.null_pct }}%
+                </span>
+              </td>
+              <td style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">{{ col.unique_count|intcomma }}</td>
+              <td style="font-size:11px;color:var(--text-muted);">
+                {% for v in col.sample_values %}{% if forloop.counter <= 3 %}<span style="background:var(--bg-elevated);padding:1px 5px;border-radius:3px;margin-right:3px;">{{ v|truncatechars:12 }}</span>{% endif %}{% endfor %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% else %}
+    <div class="card animate-in delay-2" style="display:flex;align-items:center;justify-content:center;min-height:300px;">
+      <div style="text-align:center;padding:40px;">
+        <div style="font-size:48px;margin-bottom:12px;">📋</div>
+        <div style="font-weight:600;color:var(--text-secondary);margin-bottom:6px;">Column info will appear after analysis</div>
+        <div style="font-size:13px;color:var(--text-muted);">Run analytics to explore column types, null rates, and sample values.</div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}

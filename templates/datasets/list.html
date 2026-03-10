@@ -1,0 +1,155 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Datasets — DataPulse{% endblock %}
+{% block page_title %}Datasets{% endblock %}
+{% block nav_datasets %}active{% endblock %}
+
+{% block content %}
+
+<!-- Header row -->
+<div class="animate-in" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:24px;">
+  <div>
+    <h1 style="font-size:22px;font-weight:800;color:var(--text-primary);margin:0 0 4px;">Your Datasets</h1>
+    <p style="font-size:14px;color:var(--text-secondary);margin:0;">{{ total_datasets }} total · {{ ready_datasets }} analyzed</p>
+  </div>
+  {% if can_upload %}
+  <a href="{% url 'datasets:upload' %}" class="btn-primary-custom">
+    <i class="ph ph-upload-simple"></i> Upload Dataset
+  </a>
+  {% endif %}
+</div>
+
+<!-- Filter Bar -->
+<div class="animate-in delay-1" style="display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;">
+  <form method="get" style="display:flex;gap:8px;flex:1;flex-wrap:wrap;">
+    <input type="text" name="q" value="{{ search_query }}" class="form-control"
+      placeholder="Search datasets..." style="max-width:260px;font-size:13px;">
+    <select name="status" class="form-select" style="max-width:160px;font-size:13px;">
+      <option value="">All Status</option>
+      <option value="ready"      {% if status_filter == 'ready' %}selected{% endif %}>Ready</option>
+      <option value="pending"    {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+      <option value="processing" {% if status_filter == 'processing' %}selected{% endif %}>Processing</option>
+      <option value="failed"     {% if status_filter == 'failed' %}selected{% endif %}>Failed</option>
+    </select>
+    <button type="submit" class="btn-outline-custom"><i class="ph ph-magnifying-glass"></i> Search</button>
+    {% if search_query or status_filter %}
+    <a href="{% url 'datasets:list' %}" class="btn-outline-custom">Clear</a>
+    {% endif %}
+  </form>
+</div>
+
+{% if datasets %}
+<!-- Dataset Grid -->
+<div class="row g-3">
+  {% for ds in datasets %}
+  <div class="col-md-6 col-xl-4 animate-in" style="animation-delay:{{ forloop.counter0|floatformat:0 }}0ms;">
+    <div class="card h-100" style="transition:border-color 0.2s,transform 0.2s;" onmouseover="this.style.borderColor='var(--border-light)';this.style.transform='translateY(-2px)';" onmouseout="this.style.borderColor='var(--border)';this.style.transform='translateY(0)';">
+      <div class="card-body" style="padding:18px;">
+
+        <!-- Top row: name + status -->
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:12px;">
+          <div style="min-width:0;">
+            <a href="{% url 'datasets:detail' pk=ds.pk %}" style="font-size:14px;font-weight:700;color:var(--text-primary);display:block;margin-bottom:3px;">
+              {{ ds.name|truncatechars:36 }}
+            </a>
+            <div style="font-size:11px;color:var(--text-muted);font-family:var(--font-mono);">
+              {{ ds.created_at|date:"M d, Y" }} · {{ ds.file_size_mb }}MB
+            </div>
+          </div>
+          <span class="badge-status {{ ds.status }}" style="flex-shrink:0;">
+            <span class="badge-dot"></span>
+            {{ ds.get_status_display }}
+          </span>
+        </div>
+
+        <!-- Stats row -->
+        <div style="display:flex;gap:12px;margin-bottom:14px;font-family:var(--font-mono);font-size:11px;">
+          <div>
+            <span style="color:var(--text-muted);">Rows </span>
+            <span style="color:var(--accent-cyan);">{{ ds.row_count|intcomma|default:"—" }}</span>
+          </div>
+          <div>
+            <span style="color:var(--text-muted);">Cols </span>
+            <span style="color:var(--accent-purple);">{{ ds.column_count|default:"—" }}</span>
+          </div>
+          <div>
+            <span style="color:var(--text-muted);">Type </span>
+            <span style="color:var(--accent-amber);text-transform:uppercase;">{{ ds.file_type }}</span>
+          </div>
+        </div>
+
+        <!-- Quality score bar -->
+        {% if ds.data_quality_score > 0 %}
+        <div style="margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;">
+            <span style="color:var(--text-muted);">Data Quality</span>
+            <span style="font-family:var(--font-mono);color:{% if ds.data_quality_score >= 80 %}var(--accent-emerald){% elif ds.data_quality_score >= 60 %}var(--accent-amber){% else %}var(--accent-rose){% endif %};">{{ ds.data_quality_score|floatformat:0 }}%</span>
+          </div>
+          <div class="progress-custom">
+            <div class="progress-bar-custom" style="background:{% if ds.data_quality_score >= 80 %}var(--accent-emerald){% elif ds.data_quality_score >= 60 %}var(--accent-amber){% else %}var(--accent-rose){% endif %};width:{{ ds.data_quality_score|floatformat:0 }}%;"></div>
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Actions -->
+        <div style="display:flex;gap:6px;margin-top:auto;">
+          {% if ds.is_ready %}
+          <a href="{% url 'analytics:results' dataset_id=ds.pk %}" class="btn-primary-custom" style="font-size:12px;padding:6px 12px;flex:1;justify-content:center;">
+            <i class="ph ph-chart-bar"></i> View Analytics
+          </a>
+          {% else %}
+          <form method="post" action="{% url 'analytics:run' dataset_id=ds.pk %}" style="flex:1;">
+            {% csrf_token %}
+            <button type="submit" class="btn-primary-custom" style="font-size:12px;padding:6px 12px;width:100%;justify-content:center;">
+              <i class="ph ph-play"></i> Run Analytics
+            </button>
+          </form>
+          {% endif %}
+          <a href="{% url 'datasets:detail' pk=ds.pk %}" class="btn-outline-custom" style="font-size:12px;padding:6px 10px;">
+            <i class="ph ph-info"></i>
+          </a>
+          <a href="{% url 'datasets:download' pk=ds.pk %}" class="btn-outline-custom" style="font-size:12px;padding:6px 10px;">
+            <i class="ph ph-download-simple"></i>
+          </a>
+        </div>
+
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Pagination -->
+{% if is_paginated %}
+<div style="display:flex;justify-content:center;gap:6px;margin-top:24px;">
+  {% if page_obj.has_previous %}
+  <a href="?page={{ page_obj.previous_page_number }}" class="btn-outline-custom" style="padding:7px 14px;font-size:13px;">← Prev</a>
+  {% endif %}
+  <span style="display:flex;align-items:center;padding:7px 14px;font-size:13px;color:var(--text-muted);font-family:var(--font-mono);">
+    Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+  </span>
+  {% if page_obj.has_next %}
+  <a href="?page={{ page_obj.next_page_number }}" class="btn-outline-custom" style="padding:7px 14px;font-size:13px;">Next →</a>
+  {% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<!-- Empty State -->
+<div class="animate-in delay-1" style="text-align:center;padding:80px 20px;">
+  <div style="font-size:64px;margin-bottom:16px;">📂</div>
+  {% if search_query %}
+  <h2 style="font-size:20px;font-weight:700;color:var(--text-secondary);margin-bottom:8px;">No datasets match "{{ search_query }}"</h2>
+  <a href="{% url 'datasets:list' %}" class="btn-outline-custom">Clear Search</a>
+  {% else %}
+  <h2 style="font-size:20px;font-weight:700;color:var(--text-secondary);margin-bottom:8px;">No datasets yet</h2>
+  <p style="font-size:14px;color:var(--text-muted);margin-bottom:24px;">Upload your first CSV or Excel file to get automated business insights.</p>
+  <a href="{% url 'datasets:upload' %}" class="btn-primary-custom">
+    <i class="ph ph-upload-simple"></i> Upload Your First Dataset
+  </a>
+  {% endif %}
+</div>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block title %}Insights: {{ dataset.name }} — DataPulse{% endblock %}
+{% block page_title %}Insights{% endblock %}
+{% block nav_datasets %}active{% endblock %}
+
+{% block content %}
+<div class="animate-in" style="margin-bottom:24px;">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:13px;color:var(--text-muted);">
+    <a href="{% url 'datasets:list' %}" style="color:var(--text-muted);">Datasets</a>
+    <span>/</span>
+    <a href="{% url 'datasets:detail' pk=dataset.pk %}" style="color:var(--text-muted);">{{ dataset.name|truncatechars:30 }}</a>
+    <span>/</span>
+    <span style="color:var(--text-secondary);">Insights</span>
+  </div>
+  <h1 style="font-size:22px;font-weight:800;color:var(--text-primary);margin:0 0 4px;">Insights for {{ dataset.name }}</h1>
+  <p style="font-size:14px;color:var(--text-secondary);margin:0;">{{ insights|length }} auto-generated insight{{ insights|length|pluralize }}</p>
+</div>
+
+{% if insights %}
+<div class="row g-3">
+  {% for insight in insights %}
+  <div class="col-md-6 col-xl-4 animate-in" style="animation-delay:{{ forloop.counter0 }}0ms;">
+    <div class="insight-card h-100">
+      <div class="insight-icon" style="background:rgba({% if insight.color == 'success' %}16,185,129{% elif insight.color == 'warning' %}245,158,11{% elif insight.color == 'danger' %}244,63,94{% elif insight.color == 'primary' %}99,102,241{% elif insight.color == 'info' %}34,211,238{% else %}85,85,122{% endif %},0.15);color:var(--accent-{% if insight.color == 'success' %}emerald{% elif insight.color == 'warning' %}amber{% elif insight.color == 'danger' %}rose{% elif insight.color == 'primary' %}purple{% elif insight.color == 'info' %}cyan{% else %}cyan{% endif %});">
+        <i class="ph ph-{{ insight.icon }}"></i>
+      </div>
+      <div class="insight-title">{{ insight.title }}</div>
+      <div class="insight-body">{{ insight.body }}</div>
+      {% if insight.value %}
+      <div class="insight-value">
+        Key value: <span style="color:var(--text-secondary);">{{ insight.value|floatformat:2 }}</span>
+        {% if insight.trend %}<span class="{{ insight.trend_class }}"> {{ insight.trend_icon }}</span>{% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div style="text-align:center;padding:80px 20px;">
+  <div style="font-size:56px;margin-bottom:14px;">💡</div>
+  <h2 style="font-size:18px;font-weight:700;color:var(--text-secondary);margin-bottom:8px;">No insights yet</h2>
+  <p style="font-size:14px;color:var(--text-muted);margin-bottom:20px;">Run analytics to generate automated business insights.</p>
+  <form method="post" action="{% url 'analytics:run' dataset_id=dataset.pk %}">
+    {% csrf_token %}
+    <button type="submit" class="btn-primary-custom"><i class="ph ph-play"></i> Run Analytics</button>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

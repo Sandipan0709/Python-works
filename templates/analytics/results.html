@@ -1,0 +1,1166 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Analytics: {{ dataset.name }} — DataPulse{% endblock %}
+{% block page_title %}Analytics Results{% endblock %}
+{% block nav_datasets %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── Layout ───────────────────────────────────────────────────────────────── */
+.chart-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:20px}
+.chart-card h3{font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:16px;display:flex;align-items:center;gap:6px}
+.chart-wrap{position:relative;min-height:260px}
+.tab-btns{display:flex;gap:6px;margin-bottom:20px;flex-wrap:wrap}
+.tab-btn{padding:7px 16px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--bg-elevated);color:var(--text-muted);transition:all .18s;display:flex;align-items:center;gap:6px}
+.tab-btn.active{background:var(--accent-purple);color:#fff;border-color:var(--accent-purple)}
+.tab-btn:hover:not(.active){border-color:var(--border-light);color:var(--text-primary)}
+.tab-pane{display:none}.tab-pane.active{display:block}
+
+/* ── Insight cards ────────────────────────────────────────────────────────── */
+.ins-card{background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px 16px;display:flex;gap:14px;align-items:flex-start;margin-bottom:10px;transition:border-color .15s}
+.ins-card:hover{border-color:var(--border-light)}
+.ins-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.ins-icon.success{background:rgba(16,185,129,.15);color:#10b981}
+.ins-icon.warning{background:rgba(245,158,11,.15);color:#f59e0b}
+.ins-icon.danger{background:rgba(244,63,94,.15);color:#f43f5e}
+.ins-icon.info{background:rgba(6,182,212,.15);color:#06b6d4}
+.ins-icon.primary{background:rgba(99,102,241,.15);color:#6366f1}
+.ins-icon.purple{background:rgba(139,92,246,.15);color:#8b5cf6}
+.ins-icon.secondary{background:rgba(100,116,139,.15);color:#94a3b8}
+
+/* ── AI Report ────────────────────────────────────────────────────────────── */
+.ai-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;background:linear-gradient(135deg,rgba(99,102,241,.2),rgba(6,182,212,.15));border:1px solid rgba(99,102,241,.35);border-radius:20px;font-size:11px;font-weight:700;color:var(--accent-purple);letter-spacing:.03em}
+.ai-badge.unavail{background:rgba(100,116,139,.1);border-color:rgba(100,116,139,.3);color:var(--text-muted)}
+.ai-section{margin-bottom:24px}
+.ai-section-title{font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.narrative-text{font-size:14px;color:var(--text-secondary);line-height:1.8;padding:16px;background:var(--bg-elevated);border-radius:var(--radius-sm);border-left:3px solid var(--accent-purple)}
+.finding-row{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.finding-row:last-child{border-bottom:none}
+.impact-badge{padding:2px 7px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:.04em;flex-shrink:0;margin-top:2px}
+.impact-badge.high{background:rgba(244,63,94,.15);color:#f43f5e}
+.impact-badge.medium{background:rgba(245,158,11,.15);color:#f59e0b}
+.impact-badge.low{background:rgba(16,185,129,.15);color:#10b981}
+.rec-card{padding:12px 16px;background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:8px;display:flex;gap:12px;align-items:flex-start}
+.priority-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:5px}
+.priority-dot.immediate{background:#ef4444}
+.priority-dot.short-term{background:#f59e0b}
+.priority-dot.long-term{background:#22c55e}
+.verdict-banner{padding:16px 20px;background:linear-gradient(135deg,rgba(99,102,241,.12),rgba(6,182,212,.08));border:1px solid rgba(99,102,241,.25);border-radius:var(--radius-sm);font-size:15px;font-weight:600;color:var(--text-primary);font-style:italic}
+
+/* ── NL Query / Ask Data ──────────────────────────────────────────────────── */
+.ask-input-wrap{display:flex;gap:10px;margin-bottom:20px}
+.ask-input{flex:1;background:var(--bg-elevated);border:1px solid var(--border);color:var(--text-primary);border-radius:8px;padding:12px 16px;font-size:14px;outline:none;transition:border-color .2s}
+.ask-input:focus{border-color:var(--accent-purple)}
+.ask-input::placeholder{color:var(--text-muted)}
+.chat-bubble{padding:14px 16px;border-radius:var(--radius-sm);margin-bottom:12px;max-width:100%}
+.chat-bubble.user{background:rgba(99,102,241,.12);border:1px solid rgba(99,102,241,.2);margin-left:20%}
+.chat-bubble.ai{background:var(--bg-elevated);border:1px solid var(--border)}
+.chat-bubble .q{font-size:13px;font-weight:600;color:var(--text-primary);margin-bottom:4px}
+.chat-bubble .a{font-size:13px;color:var(--text-secondary);line-height:1.6}
+.follow-up-pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.follow-up-pill{padding:5px 12px;background:rgba(99,102,241,.08);border:1px solid rgba(99,102,241,.2);border-radius:20px;font-size:12px;color:var(--accent-purple);cursor:pointer;transition:all .15s}
+.follow-up-pill:hover{background:rgba(99,102,241,.15)}
+.example-queries{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.example-q{padding:6px 14px;background:var(--bg-elevated);border:1px solid var(--border);border-radius:20px;font-size:12px;color:var(--text-muted);cursor:pointer;transition:all .15s}
+.example-q:hover{border-color:var(--accent-purple);color:var(--accent-purple)}
+.result-data-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}
+.result-data-table th{background:var(--bg-elevated);color:var(--text-muted);padding:6px 10px;text-align:left;border-bottom:1px solid var(--border)}
+.result-data-table td{padding:6px 10px;border-bottom:1px solid rgba(255,255,255,.04);font-family:var(--font-mono);color:var(--text-secondary)}
+
+/* ── Profile table ────────────────────────────────────────────────────────── */
+.profile-table{width:100%;border-collapse:collapse;font-size:12px}
+.profile-table th{background:var(--bg-elevated);color:var(--text-muted);font-weight:600;padding:8px 12px;text-align:left;border-bottom:1px solid var(--border)}
+.profile-table td{padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.04);color:var(--text-secondary)}
+.profile-table tr:hover td{background:var(--bg-elevated)}
+.null-bar-wrap{width:80px;height:6px;background:rgba(255,255,255,.07);border-radius:3px;display:inline-block;vertical-align:middle}
+.null-bar{height:100%;border-radius:3px}
+
+/* ── Quality ──────────────────────────────────────────────────────────────── */
+.quality-bar-wrap{height:8px;background:var(--bg-elevated);border-radius:4px;overflow:hidden;margin-top:4px}
+.quality-bar{height:100%;border-radius:4px;transition:width .6s ease}
+.stat-mini{background:var(--bg-elevated);border:1px solid var(--border);border-radius:6px;padding:10px 14px}
+.stat-mini-val{font-size:18px;font-weight:700;color:var(--text-primary);font-family:var(--font-mono)}
+.stat-mini-lbl{font-size:11px;color:var(--text-muted);margin-top:2px}
+
+/* ── Explorer ─────────────────────────────────────────────────────────────── */
+.col-select{background:var(--bg-elevated);border:1px solid var(--border);color:var(--text-primary);border-radius:6px;padding:8px 12px;font-size:13px;width:100%;margin-bottom:12px}
+.explorer-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
+
+/* ── Spinner ──────────────────────────────────────────────────────────────── */
+.spinner{display:inline-block;width:18px;height:18px;border:2px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ── Header ──────────────────────────────────────────────────────────────── -->
+<div class="animate-in" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:24px;">
+  <div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:13px;color:var(--text-muted);">
+      <a href="{% url 'datasets:list' %}" style="color:var(--text-muted);">Datasets</a><span>/</span>
+      <a href="{% url 'datasets:detail' pk=dataset.pk %}" style="color:var(--text-muted);">{{ dataset.name|truncatechars:30 }}</a><span>/</span>
+      <span style="color:var(--text-secondary);">Analytics</span>
+    </div>
+    <h1 style="font-size:22px;font-weight:800;margin:0;">{{ dataset.name }}</h1>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap;">
+      {% if result %}
+        <span class="badge-status ready"><span class="badge-dot"></span>Analysis Complete</span>
+        <span style="font-size:12px;color:var(--text-muted);font-family:var(--font-mono);">{{ result.processing_time_s }}s</span>
+        <span style="color:var(--border-light);">·</span>
+        <span style="font-size:12px;color:var(--text-muted);">{{ result.created_at|date:"M d, Y H:i" }}</span>
+        {% if ai_report.ai_available %}
+        <span class="ai-badge"><i class="ph ph-robot"></i> AI Analysis</span>
+        {% else %}
+        <span class="ai-badge unavail"><i class="ph ph-robot"></i> Rule-based</span>
+        {% endif %}
+      {% elif dataset.status == 'failed' %}
+        <span class="badge-status failed"><span class="badge-dot"></span>Failed</span>
+      {% else %}
+        <span class="badge-status pending"><span class="badge-dot"></span>Not analyzed</span>
+      {% endif %}
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <a href="{% url 'datasets:download' pk=dataset.pk %}" class="btn-outline-custom"><i class="ph ph-download-simple"></i> Download</a>
+    <form method="post" action="{% url 'analytics:run' dataset_id=dataset.pk %}" style="margin:0;">
+      {% csrf_token %}
+      <button type="submit" class="btn-outline-custom"><i class="ph ph-arrows-clockwise"></i> {% if result %}Re-run{% else %}Run Analytics{% endif %}</button>
+    </form>
+  </div>
+</div>
+
+{% if not result %}
+<div style="text-align:center;padding:80px 20px;">
+  <div style="font-size:64px;margin-bottom:16px;">🔬</div>
+  <h2 style="font-size:20px;font-weight:700;color:var(--text-secondary);margin-bottom:8px;">No analytics yet</h2>
+  <p style="font-size:14px;color:var(--text-muted);margin-bottom:24px;">Run analytics to generate insights, AI reports, and interactive charts.</p>
+  <form method="post" action="{% url 'analytics:run' dataset_id=dataset.pk %}">
+    {% csrf_token %}
+    <button type="submit" class="btn-primary-custom"><i class="ph ph-play"></i> Run Analytics Now</button>
+  </form>
+</div>
+
+{% else %}
+
+<!-- ── KPI Row ──────────────────────────────────────────────────────────────── -->
+<div class="row g-3 mb-4 animate-in">
+  <div class="col-6 col-md-3">
+    <div class="stat-card purple"><div class="stat-icon purple"><i class="ph ph-rows"></i></div>
+      <div class="stat-value">{{ dataset.row_count|intcomma }}</div><div class="stat-label">Records</div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card cyan"><div class="stat-icon cyan"><i class="ph ph-columns"></i></div>
+      <div class="stat-value">{{ dataset.column_count }}</div><div class="stat-label">Columns</div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card emerald"><div class="stat-icon emerald"><i class="ph ph-shield-check"></i></div>
+      <div class="stat-value">{{ dataset.data_quality_score|floatformat:0 }}%</div><div class="stat-label">Quality</div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card amber"><div class="stat-icon amber"><i class="ph ph-lightbulb"></i></div>
+      <div class="stat-value">{{ insights|length }}</div><div class="stat-label">Insights</div></div>
+  </div>
+</div>
+
+<!-- ── Tab bar ─────────────────────────────────────────────────────────────── -->
+<div class="tab-btns animate-in delay-1">
+  <button class="tab-btn active" onclick="switchTab('charts',this)"><i class="ph ph-chart-bar"></i> Charts</button>
+  <button class="tab-btn" onclick="switchTab('ai',this)"><i class="ph ph-robot"></i> AI Analysis</button>
+  <button class="tab-btn" onclick="switchTab('ask',this)"><i class="ph ph-chat-circle-dots"></i> Ask Data</button>
+  <button class="tab-btn" onclick="switchTab('insights',this)"><i class="ph ph-lightbulb"></i> Insights</button>
+  <button class="tab-btn" onclick="switchTab('profile',this)"><i class="ph ph-table"></i> Columns</button>
+  <button class="tab-btn" onclick="switchTab('quality',this)"><i class="ph ph-shield-check"></i> Quality</button>
+  <button class="tab-btn" onclick="switchTab('explorer',this)"><i class="ph ph-magnifying-glass-plus"></i> Explorer</button>
+  <button class="tab-btn" onclick="switchTab('forecast',this)"><i class="ph ph-chart-line-up"></i> Forecast</button>
+</div>
+
+<!-- ══════════════════ TAB: CHARTS ══════════════════════════════════════════ -->
+<div id="tab-charts" class="tab-pane active">
+  <div class="row g-3">
+    {% if charts.revenue_trend %}
+    <div class="col-12 col-lg-8">
+      <div class="chart-card"><h3><i class="ph ph-trend-up"></i> Revenue Trend</h3>
+        <div class="chart-wrap"><canvas id="chartRevenue"></canvas></div></div>
+    </div>{% endif %}
+    {% if charts.category_distribution %}
+    <div class="col-12 col-lg-4">
+      <div class="chart-card"><h3><i class="ph ph-chart-pie"></i> Category Distribution</h3>
+        <div class="chart-wrap"><canvas id="chartCategory"></canvas></div></div>
+    </div>{% endif %}
+    {% if charts.top_products %}
+    <div class="col-12 col-lg-6">
+      <div class="chart-card"><h3><i class="ph ph-medal"></i> Top Products</h3>
+        <div class="chart-wrap"><canvas id="chartProducts"></canvas></div></div>
+    </div>{% endif %}
+    {% if charts.customer_segmentation %}
+    <div class="col-12 col-lg-6">
+      <div class="chart-card"><h3><i class="ph ph-users-three"></i> Customer Segments</h3>
+        <div class="chart-wrap"><canvas id="chartSegments"></canvas></div></div>
+    </div>{% endif %}
+    {% if charts.missing_values and charts.missing_values.labels %}
+    <div class="col-12 col-lg-6">
+      <div class="chart-card"><h3><i class="ph ph-warning"></i> Missing Values</h3>
+        <div class="chart-wrap"><canvas id="chartMissing"></canvas></div></div>
+    </div>{% endif %}
+    {% if charts.histogram_0 and charts.histogram_0.labels %}
+    <div class="col-12 col-lg-6">
+      <div class="chart-card"><h3><i class="ph ph-chart-bar"></i> Distribution: {{ charts.histogram_0.column }}</h3>
+        <div class="chart-wrap"><canvas id="chartHist0"></canvas></div></div>
+    </div>{% endif %}
+  </div>
+  {% if charts.sales_heatmap and charts.sales_heatmap.z %}
+  <div class="chart-card mt-0"><h3><i class="ph ph-calendar-blank"></i> Sales Heatmap</h3>
+    <div id="plotHeatmap" style="min-height:260px;"></div></div>
+  {% endif %}
+  {% if charts.correlation and charts.correlation.x %}
+  <div class="chart-card"><h3><i class="ph ph-arrows-left-right"></i> Correlation Heatmap</h3>
+    <div id="plotCorr" style="min-height:300px;"></div></div>
+  {% endif %}
+</div>
+
+<!-- ══════════════════ TAB: AI ANALYSIS ════════════════════════════════════ -->
+<div id="tab-ai" class="tab-pane">
+  {% if ai_report %}
+
+  <!-- Verdict Banner -->
+  {% if ai_report.one_line_verdict %}
+  <div class="verdict-banner animate-in mb-4">
+    <i class="ph ph-seal-check" style="color:var(--accent-purple);margin-right:6px;"></i>
+    {{ ai_report.one_line_verdict }}
+  </div>
+  {% endif %}
+
+  {% if not ai_report.ai_available %}
+  <div id="aiBanner" style="padding:14px 18px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.3);border-radius:8px;font-size:13px;margin-bottom:20px;">
+    {% if ai_key_configured %}
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <i class="ph ph-warning-circle" style="color:#f59e0b;font-size:16px;"></i>
+        <span style="color:#e2c97e;font-weight:500;">API key detected but report not yet upgraded. Click to generate AI report now.</span>
+      </div>
+      <button onclick="regenerateAI()" id="bannerRegenBtn"
+        style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:none;padding:8px 18px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap;">
+        <i class="ph ph-sparkle"></i> Upgrade to AI Report Now
+      </button>
+    </div>
+    {% else %}
+    <div style="display:flex;align-items:center;gap:8px;">
+      <i class="ph ph-info" style="color:#f59e0b;font-size:16px;"></i>
+      <span style="color:var(--text-muted);">
+        Rule-based mode &mdash; add a free Gemini API key to enable AI.
+        <strong style="color:#a78bfa;">Step 1:</strong> Get free key at
+        <a href="https://aistudio.google.com/apikey" target="_blank" style="color:#6366f1;">aistudio.google.com/apikey</a>
+        &nbsp;<strong style="color:#a78bfa;">Step 2:</strong> Add <code style="background:rgba(99,102,241,.15);padding:1px 6px;border-radius:3px;color:#a78bfa;">GEMINI_API_KEY=your-key</code> to your <code style="color:#a78bfa;">.env</code>
+        &nbsp;<strong style="color:#a78bfa;">Step 3:</strong> Restart server &amp; refresh this page.
+      </span>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <div class="row g-3">
+    <!-- Executive Summary -->
+    <div class="col-12">
+      <div class="chart-card">
+        <div class="ai-section-title"><i class="ph ph-note"></i> Executive Summary</div>
+        <div class="narrative-text">{{ ai_report.executive_summary }}</div>
+        {% if ai_report.data_narrative and ai_report.data_narrative != ai_report.executive_summary %}
+        <div class="narrative-text" style="margin-top:10px;border-left-color:var(--accent-cyan);">{{ ai_report.data_narrative }}</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Key Findings -->
+    {% if ai_report.key_findings %}
+    <div class="col-12 col-lg-6">
+      <div class="chart-card" style="height:100%;">
+        <div class="ai-section-title"><i class="ph ph-magnifying-glass"></i> Key Findings</div>
+        {% for f in ai_report.key_findings %}
+        <div class="finding-row">
+          <span class="impact-badge {{ f.impact }}">{{ f.impact|upper }}</span>
+          <div>
+            <div style="font-size:13px;color:var(--text-primary);line-height:1.5;">{{ f.finding }}</div>
+            {% if f.metric %}<div style="font-size:11px;font-family:var(--font-mono);color:var(--accent-cyan);margin-top:2px;">{{ f.metric }}</div>{% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Recommendations -->
+    {% if ai_report.recommendations %}
+    <div class="col-12 col-lg-6">
+      <div class="chart-card" style="height:100%;">
+        <div class="ai-section-title"><i class="ph ph-rocket-launch"></i> Recommendations</div>
+        {% for r in ai_report.recommendations %}
+        <div class="rec-card">
+          <div class="priority-dot {{ r.priority }}"></div>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:var(--text-primary);">{{ r.action }}</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:3px;">{{ r.rationale }}</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:4px;font-family:var(--font-mono);">{{ r.priority|upper }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Risk Factors -->
+    {% if ai_report.risk_factors %}
+    <div class="col-12">
+      <div class="chart-card">
+        <div class="ai-section-title"><i class="ph ph-shield-warning"></i> Risk Factors</div>
+        <div class="row g-2">
+          {% for r in ai_report.risk_factors %}
+          <div class="col-md-6">
+            <div style="padding:10px 14px;background:rgba(244,63,94,.06);border:1px solid rgba(244,63,94,.15);border-radius:6px;display:flex;gap:10px;align-items:flex-start;">
+              <span style="color:{% if r.severity == 'high' %}#ef4444{% elif r.severity == 'medium' %}#f59e0b{% else %}#94a3b8{% endif %};flex-shrink:0;margin-top:1px;"><i class="ph ph-warning-circle"></i></span>
+              <div>
+                <div style="font-size:13px;color:var(--text-secondary);">{{ r.risk }}</div>
+                <div style="font-size:10px;font-family:var(--font-mono);color:var(--text-muted);margin-top:3px;">{{ r.severity|upper }}</div>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+
+  <!-- Re-generate button -->
+  <div style="margin-top:16px;text-align:right;">
+    <button onclick="regenerateAI()" class="btn-outline-custom" id="regenBtn">
+      <i class="ph ph-arrows-clockwise"></i> Regenerate with AI
+    </button>
+    {% if ai_report.model %}
+    <span style="font-size:11px;color:var(--text-muted);margin-left:8px;">Model: {{ ai_report.model }}</span>
+    {% endif %}
+  </div>
+
+  {% else %}
+  <div style="text-align:center;padding:60px 20px;">
+    <div style="font-size:48px;margin-bottom:12px;">🤖</div>
+    <h3 style="font-size:18px;font-weight:700;color:var(--text-secondary);margin-bottom:8px;">No AI report yet</h3>
+    <p style="font-size:14px;color:var(--text-muted);margin-bottom:20px;">Re-run analytics to generate an AI-powered executive report.</p>
+    <form method="post" action="{% url 'analytics:run' dataset_id=dataset.pk %}">{% csrf_token %}
+      <button type="submit" class="btn-primary-custom"><i class="ph ph-play"></i> Run Analytics</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+<!-- ══════════════════ TAB: ASK DATA ════════════════════════════════════════ -->
+<div id="tab-ask" class="tab-pane">
+  <!-- Autonomous Analyst Banner -->
+  <div class="chart-card" style="margin-bottom:16px;background:linear-gradient(135deg,rgba(99,102,241,0.08),rgba(6,182,212,0.08));border-color:rgba(99,102,241,0.25);">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+      <div>
+        <div style="font-size:15px;font-weight:700;color:var(--text-primary);display:flex;align-items:center;gap:8px;">
+          <i class="ph ph-robot" style="color:var(--accent-cyan);font-size:18px;"></i>
+          Autonomous AI Analyst
+        </div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:3px;">
+          Let AI automatically scan your dataset for KPIs, anomalies, correlations and trends
+        </div>
+      </div>
+      <button onclick="runAutonomousAnalysis()" class="btn-primary-custom" id="autoBtn" style="white-space:nowrap;background:linear-gradient(135deg,#6366f1,#06b6d4);">
+        <i class="ph ph-sparkle"></i> Analyze My Dataset
+      </button>
+    </div>
+    <div id="autoResult" style="display:none;margin-top:16px;"></div>
+  </div>
+  <!-- Ask Data Input -->
+  <div class="chart-card" style="margin-bottom:16px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+      <div>
+        <div style="font-size:15px;font-weight:700;color:var(--text-primary);display:flex;align-items:center;gap:8px;">
+          <i class="ph ph-chat-circle-dots" style="color:var(--accent-purple);"></i> Ask Anything About Your Data
+        </div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:3px;">
+          AI interprets your question, runs analysis, explains real results with insights
+          {% if not ai_report.ai_available %}<span style="color:#f59e0b;"> &middot; Add GROQ_API_KEY for AI-powered answers</span>{% endif %}
+        </div>
+      </div>
+    </div>
+    <!-- Example queries -->
+    <div style="margin-bottom:14px;">
+      <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;">Try asking:</div>
+      <div class="example-queries">
+        {% if column_roles.revenue %}<button class="example-q" onclick="setQuestion(this.textContent)">What is the total {{ column_roles.revenue }}?</button>{% endif %}
+        {% if column_roles.category and column_roles.revenue %}<button class="example-q" onclick="setQuestion(this.textContent)">Which {{ column_roles.category }} has the highest {{ column_roles.revenue }}?</button>{% endif %}
+        {% if column_roles.date and column_roles.revenue %}<button class="example-q" onclick="setQuestion(this.textContent)">Show monthly {{ column_roles.revenue }} trend</button>{% endif %}
+        <button class="example-q" onclick="setQuestion(this.textContent)">Which columns have missing values?</button>
+        <button class="example-q" onclick="setQuestion(this.textContent)">Show top 10 records</button>
+        {% if column_roles.region %}<button class="example-q" onclick="setQuestion(this.textContent)">Compare revenue by {{ column_roles.region }}</button>{% endif %}
+      </div>
+    </div>
+    <!-- Input -->
+    <div class="ask-input-wrap">
+      <input type="text" id="askInput" class="ask-input" placeholder="e.g. Which category drives the most revenue?" onkeydown="if(event.key==='Enter')sendQuestion()">
+      <button onclick="sendQuestion()" class="btn-primary-custom" id="askBtn" style="white-space:nowrap;">
+        <i class="ph ph-paper-plane-tilt"></i> Ask
+      </button>
+    </div>
+  </div>
+  <!-- Conversation -->
+  <div id="chatHistory"></div>
+  <div id="askEmpty" style="text-align:center;padding:40px 20px;color:var(--text-muted);">
+    <i class="ph ph-chat-circle-text" style="font-size:48px;display:block;margin-bottom:12px;"></i>
+    Ask a question above or click <strong style="color:var(--accent-cyan);">Analyze My Dataset</strong> to get started
+  </div>
+</div>
+<!-- ══════════════════ TAB: INSIGHTS ════════════════════════════════════════ -->
+<div id="tab-insights" class="tab-pane">
+  {% if insights %}
+    {% for ins in insights %}
+    <div class="ins-card animate-in">
+      <div class="ins-icon {{ ins.color }}"><i class="ph ph-{{ ins.icon }}"></i></div>
+      <div style="flex:1;min-width:0;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div style="font-size:14px;font-weight:700;color:var(--text-primary);">{{ ins.title }}</div>
+          {% if ins.value is not None %}
+          <div style="font-size:13px;font-weight:700;font-family:var(--font-mono);color:var(--accent-cyan);">
+            {% if ins.trend == 'up' %}↑{% elif ins.trend == 'down' %}↓{% elif ins.trend == 'warning' %}⚠{% endif %}
+            {{ ins.value|floatformat:2 }}
+          </div>
+          {% endif %}
+        </div>
+        <div style="font-size:13px;color:var(--text-muted);margin-top:4px;line-height:1.5;">{{ ins.body }}</div>
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div style="text-align:center;padding:60px 20px;color:var(--text-muted);">
+      <div style="font-size:48px;margin-bottom:12px;">💡</div><p>No insights. Re-run analytics.</p>
+    </div>
+  {% endif %}
+</div>
+
+<!-- ══════════════════ TAB: COLUMN PROFILE ════════════════════════════════ -->
+<div id="tab-profile" class="tab-pane">
+  {% if profile.columns %}
+  <div class="chart-card" style="overflow-x:auto;">
+    <table class="profile-table">
+      <thead>
+        <tr><th>Column</th><th>Type</th><th>Nulls</th><th>Null %</th><th>Unique</th><th>Sample Values</th><th>Stats</th></tr>
+      </thead>
+      <tbody>
+        {% for col in profile.columns %}
+        <tr>
+          <td style="font-weight:600;color:var(--text-primary);font-family:var(--font-mono);font-size:11px;">{{ col.name }}</td>
+          <td><span style="background:rgba(6,182,212,.1);color:var(--accent-cyan);padding:2px 7px;border-radius:4px;font-size:11px;font-family:var(--font-mono);">{{ col.dtype }}</span></td>
+          <td style="font-family:var(--font-mono);">{{ col.null_count|intcomma }}</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <div class="null-bar-wrap"><div class="null-bar" style="width:{{ col.null_pct }}%;background:{% if col.null_pct > 20 %}#ef4444{% elif col.null_pct > 5 %}#f59e0b{% else %}#10b981{% endif %};"></div></div>
+              <span style="font-size:11px;font-family:var(--font-mono);">{{ col.null_pct }}%</span>
+            </div>
+          </td>
+          <td style="font-family:var(--font-mono);">{{ col.unique_count|intcomma }}</td>
+          <td style="max-width:200px;">
+            {% for sv in col.sample_values %}<span style="background:var(--bg-elevated);border-radius:3px;padding:1px 5px;font-size:10px;font-family:var(--font-mono);margin:1px;display:inline-block;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ sv }}</span>{% endfor %}
+          </td>
+          <td style="font-size:11px;color:var(--text-muted);font-family:var(--font-mono);">
+            {% if col.mean is not None %}μ={{ col.mean|floatformat:2 }} σ={{ col.std|floatformat:2 }}{% endif %}
+            {% if col.min_date %}{{ col.min_date|slice:":10" }}–{{ col.max_date|slice:":10" }}{% endif %}
+            {% if col.top_values %}{{ col.top_values|length }} vals{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+
+<!-- ══════════════════ TAB: DATA QUALITY ════════════════════════════════════ -->
+<div id="tab-quality" class="tab-pane">
+  {% if profile.quality %}
+  <div class="row g-3">
+    <div class="col-md-4">
+      <div class="chart-card text-center">
+        <div style="font-size:64px;font-weight:900;font-family:var(--font-mono);color:{% if profile.quality.quality_score >= 80 %}#10b981{% elif profile.quality.quality_score >= 60 %}#f59e0b{% else %}#ef4444{% endif %};">{{ profile.quality.quality_score|floatformat:0 }}</div>
+        <div style="font-size:13px;color:var(--text-muted);margin-top:4px;">Quality Score / 100</div>
+        <div class="quality-bar-wrap mt-3"><div class="quality-bar" style="width:{{ profile.quality.quality_score }}%;background:{% if profile.quality.quality_score >= 80 %}#10b981{% elif profile.quality.quality_score >= 60 %}#f59e0b{% else %}#ef4444{% endif %};"></div></div>
+      </div>
+    </div>
+    <div class="col-md-8"><div class="chart-card">
+      <div class="row g-3">
+        <div class="col-6"><div class="stat-mini"><div class="stat-mini-val">{{ profile.quality.total_rows|intcomma }}</div><div class="stat-mini-lbl">Total Rows</div></div></div>
+        <div class="col-6"><div class="stat-mini"><div class="stat-mini-val">{{ profile.quality.missing_values_total|intcomma }}</div><div class="stat-mini-lbl">Missing Values</div></div></div>
+        <div class="col-6"><div class="stat-mini"><div class="stat-mini-val">{{ profile.quality.duplicate_rows|intcomma }}</div><div class="stat-mini-lbl">Duplicate Rows</div></div></div>
+        <div class="col-6"><div class="stat-mini"><div class="stat-mini-val">{{ profile.quality.missing_values_pct }}%</div><div class="stat-mini-lbl">Missing %</div></div></div>
+      </div>
+    </div></div>
+    {% if profile.quality.issues %}
+    <div class="col-12"><div class="chart-card">
+      <div class="ai-section-title"><i class="ph ph-warning-circle"></i> Issues</div>
+      {% for issue in profile.quality.issues %}<div style="padding:8px 12px;background:rgba(244,63,94,.07);border-left:3px solid #ef4444;border-radius:4px;font-size:13px;color:var(--text-secondary);margin-bottom:6px;">⚠ {{ issue }}</div>{% endfor %}
+    </div></div>{% endif %}
+    {% if profile.quality.recommendations %}
+    <div class="col-12"><div class="chart-card">
+      <div class="ai-section-title"><i class="ph ph-lightbulb"></i> Recommendations</div>
+      {% for rec in profile.quality.recommendations %}<div style="padding:8px 12px;background:rgba(16,185,129,.07);border-left:3px solid #10b981;border-radius:4px;font-size:13px;color:var(--text-secondary);margin-bottom:6px;">✓ {{ rec }}</div>{% endfor %}
+    </div></div>{% endif %}
+  </div>
+  {% if cleaning_report.steps_applied %}
+  <div class="chart-card mt-3">
+    <div class="ai-section-title"><i class="ph ph-broom"></i> Cleaning Steps</div>
+    {% for step in cleaning_report.steps_applied %}<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:13px;color:var(--text-secondary);"><i class="ph ph-check-circle" style="color:#10b981;"></i> {{ step }}</div>{% endfor %}
+    {% if cleaning_report.rows_dropped %}<div style="margin-top:10px;font-size:12px;color:var(--text-muted);">Rows removed: {{ cleaning_report.rows_dropped|intcomma }} | Original: {{ cleaning_report.original_shape.0|intcomma }}×{{ cleaning_report.original_shape.1 }} → Final: {{ cleaning_report.final_shape.0|intcomma }}×{{ cleaning_report.final_shape.1 }}</div>{% endif %}
+  </div>{% endif %}
+  {% endif %}
+</div>
+
+<!-- ══════════════════ TAB: EXPLORER ════════════════════════════════════════ -->
+<div id="tab-explorer" class="tab-pane">
+  <div class="row g-3">
+    <div class="col-md-4">
+      <div class="explorer-card">
+        <div style="font-size:13px;font-weight:700;color:var(--text-primary);margin-bottom:14px;display:flex;align-items:center;gap:8px;"><i class="ph ph-sliders" style="color:var(--accent-purple);"></i> Explorer Controls</div>
+        <label style="font-size:12px;color:var(--text-muted);font-weight:600;display:block;margin-bottom:4px;">Column</label>
+        <select id="explorerCol" class="col-select">{% for col in profile.columns %}<option value="{{ col.name }}">{{ col.name }} ({{ col.dtype }})</option>{% endfor %}</select>
+        <label style="font-size:12px;color:var(--text-muted);font-weight:600;display:block;margin-bottom:4px;">Chart Type</label>
+        <select id="explorerType" class="col-select" onchange="toggleCol2()">
+          <option value="histogram">Histogram</option>
+          <option value="bar">Bar Chart</option>
+          <option value="pie">Pie Chart</option>
+          <option value="scatter">Scatter Plot</option>
+        </select>
+        <div id="col2Wrap" style="display:none;">
+          <label style="font-size:12px;color:var(--text-muted);font-weight:600;display:block;margin-bottom:4px;">Second Column</label>
+          <select id="explorerCol2" class="col-select">{% for col in profile.columns %}<option value="{{ col.name }}">{{ col.name }}</option>{% endfor %}</select>
+        </div>
+        <button onclick="runExplorer()" class="btn-primary-custom" style="width:100%;justify-content:center;"><i class="ph ph-magnifying-glass-plus"></i> Generate Chart</button>
+        <div id="explorerStats" style="margin-top:16px;display:none;">
+          <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;">Column Stats</div>
+          <div id="explorerStatsBody"></div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-8">
+      <div class="chart-card" style="min-height:340px;">
+        <h3 id="explorerTitle"><i class="ph ph-chart-bar"></i> Select column and generate</h3>
+        <div class="chart-wrap"><canvas id="explorerChart"></canvas></div>
+        <div id="explorerEmpty" style="text-align:center;padding:60px 20px;color:var(--text-muted);"><i class="ph ph-magnifying-glass" style="font-size:48px;display:block;margin-bottom:12px;"></i>Select a column and click Generate Chart</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════ TAB: FORECAST ════════════════════════════════════════ -->
+<div id="tab-forecast" class="tab-pane">
+  <div class="chart-card" style="margin-bottom:16px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+      <div>
+        <div style="font-size:15px;font-weight:700;color:var(--text-primary);display:flex;align-items:center;gap:8px;"><i class="ph ph-chart-line-up" style="color:var(--accent-purple);"></i> Time Series Forecast</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:3px;">Statistical forecasting using linear trend + exponential smoothing</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <label style="font-size:12px;color:var(--text-muted);">Forecast periods:</label>
+        <select id="forecastPeriods" style="background:var(--bg-elevated);border:1px solid var(--border);color:var(--text-primary);border-radius:6px;padding:6px 10px;font-size:13px;">
+          <option value="3">3</option>
+          <option value="6" selected>6</option>
+          <option value="9">9</option>
+          <option value="12">12</option>
+        </select>
+        <button onclick="runForecast()" class="btn-primary-custom" id="forecastBtn">
+          <i class="ph ph-chart-line-up"></i> Generate Forecast
+        </button>
+      </div>
+    </div>
+    <div id="forecastEmpty" style="text-align:center;padding:60px 20px;color:var(--text-muted);">
+      <i class="ph ph-chart-line-up" style="font-size:48px;display:block;margin-bottom:12px;"></i>
+      Click Generate Forecast to predict future trends
+    </div>
+    <div id="forecastChartWrap" style="display:none;">
+      <div class="chart-wrap" style="min-height:320px;"><canvas id="forecastChart"></canvas></div>
+    </div>
+  </div>
+  <div id="forecastStats" style="display:none;" class="row g-3">
+    <div class="col-md-4">
+      <div class="chart-card text-center">
+        <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">Trend Direction</div>
+        <div id="forecastTrend" style="font-size:32px;font-weight:900;font-family:var(--font-mono);">—</div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="chart-card text-center">
+        <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">Model Fit (R²)</div>
+        <div id="forecastR2" style="font-size:32px;font-weight:900;font-family:var(--font-mono);color:var(--accent-cyan);">—</div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="chart-card text-center">
+        <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">Forecast Change</div>
+        <div id="forecastPct" style="font-size:32px;font-weight:900;font-family:var(--font-mono);">—</div>
+      </div>
+    </div>
+    <div id="seasonalityCard" style="display:none;" class="col-12">
+      <div class="chart-card">
+        <div style="font-size:13px;color:var(--text-secondary);"><i class="ph ph-repeat" style="color:var(--accent-purple);"></i> <strong>Seasonality:</strong> <span id="seasonalityText">—</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endif %}<!-- end if result -->
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.plot.ly/plotly-2.26.0.min.js">
+// ── Forecast ─────────────────────────────────────────────────────────────────
+const FORECAST_URL = "{% url 'analytics:forecast' dataset_id=dataset.pk %}";
+let forecastChartInst = null;
+
+function runForecast() {
+  const periods = parseInt(document.getElementById('forecastPeriods')?.value||6);
+  const btn = document.getElementById('forecastBtn');
+  btn.innerHTML = '<span class="spinner"></span> Forecasting...';
+  btn.disabled = true;
+
+  fetch(FORECAST_URL, {
+    method: 'POST',
+    headers: {'X-CSRFToken': CSRF_TOKEN, 'Content-Type': 'application/json'},
+    body: JSON.stringify({periods})
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.error) { alert('Forecast error: ' + data.error); return; }
+    const chart = data.chart;
+    const summary = chart.forecast_summary || {};
+
+    // Show chart
+    document.getElementById('forecastEmpty').style.display = 'none';
+    document.getElementById('forecastChartWrap').style.display = 'block';
+    document.getElementById('forecastStats').style.display = '';
+
+    if (forecastChartInst) { forecastChartInst.destroy(); forecastChartInst = null; }
+    forecastChartInst = new Chart(document.getElementById('forecastChart'), {
+      type: 'line',
+      data: { labels: chart.labels, datasets: chart.datasets },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        spanGaps: false,
+        plugins: { legend: { position: 'top' }, tooltip: { mode: 'index', intersect: false } },
+        scales: {
+          x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { maxTicksLimit: 12 } },
+          y: { grid: { color: 'rgba(255,255,255,0.04)' } }
+        }
+      }
+    });
+
+    // Stats
+    const dir = summary.trend_direction;
+    document.getElementById('forecastTrend').innerHTML =
+      dir === 'up' ? '<span style="color:#10b981;">↑ Up</span>' :
+      dir === 'down' ? '<span style="color:#ef4444;">↓ Down</span>' :
+      '<span style="color:#94a3b8;">→ Flat</span>';
+    document.getElementById('forecastR2').textContent = summary.r_squared ? summary.r_squared.toFixed(3) : '—';
+    const pct = summary.pct_change_forecast;
+    document.getElementById('forecastPct').innerHTML =
+      pct !== undefined ? `<span style="color:${pct >= 0 ? '#10b981' : '#ef4444'}">${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%</span>` : '—';
+
+    // Seasonality
+    const s = data.seasonality;
+    if (s && s.detected) {
+      document.getElementById('seasonalityCard').style.display = '';
+      document.getElementById('seasonalityText').textContent = s.description;
+    }
+  })
+  .catch(e => alert('Forecast request failed: ' + e))
+  .finally(() => { btn.innerHTML = '<i class="ph ph-chart-line-up"></i> Generate Forecast'; btn.disabled = false; });
+}
+
+</script>
+<script>
+// ── Global setup ─────────────────────────────────────────────────────────────
+Chart.defaults.color='#94a3b8';Chart.defaults.borderColor='rgba(255,255,255,0.06)';
+Chart.defaults.font.family="'Inter',sans-serif";
+Chart.defaults.plugins.legend.labels.usePointStyle=true;
+
+const ALL_CHARTS = {{ charts_json|safe }};
+const DATASET_ID = '{{ dataset.pk }}';
+const CSRF_TOKEN = '{{ csrf_token }}';
+const EXPLORE_URL = "{% url 'analytics:explore' dataset_id=dataset.pk %}";
+const ASK_URL = "{% url 'analytics:ask' dataset_id=dataset.pk %}";
+const AUTONOMOUS_URL = "{% url 'analytics:autonomous' dataset_id=dataset.pk %}";
+const AI_REPORT_URL = "{% url 'analytics:ai_report' dataset_id=dataset.pk %}";
+
+function makeChart(id, cfg) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  return new Chart(el, cfg);
+}
+
+// ── Charts ──────────────────────────────────────────────────────────────────
+if (ALL_CHARTS.revenue_trend?.labels) {
+  makeChart('chartRevenue', {type:'bar', data:{labels:ALL_CHARTS.revenue_trend.labels, datasets:ALL_CHARTS.revenue_trend.datasets},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top'},tooltip:{mode:'index',intersect:false}},
+    scales:{x:{grid:{color:'rgba(255,255,255,0.04)'}},y:{grid:{color:'rgba(255,255,255,0.04)'}}}}});
+}
+if (ALL_CHARTS.category_distribution?.labels) {
+  const d=ALL_CHARTS.category_distribution;
+  makeChart('chartCategory',{type:'doughnut',data:{labels:d.labels,datasets:d.datasets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right'}},cutout:'65%'}});
+}
+if (ALL_CHARTS.top_products?.labels) {
+  const d=ALL_CHARTS.top_products;
+  makeChart('chartProducts',{type:'bar',data:{labels:d.labels,datasets:d.datasets},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'}},y:{grid:{display:false}}}}});
+}
+if (ALL_CHARTS.customer_segmentation?.labels) {
+  const d=ALL_CHARTS.customer_segmentation;
+  makeChart('chartSegments',{type:'pie',data:{labels:d.labels,datasets:d.datasets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right'}}}});
+}
+if (ALL_CHARTS.missing_values?.labels?.length>0) {
+  const d=ALL_CHARTS.missing_values;
+  makeChart('chartMissing',{type:'bar',data:{labels:d.labels,datasets:d.datasets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{max:100,title:{display:true,text:'Missing %'},grid:{color:'rgba(255,255,255,0.04)'}},x:{grid:{display:false}}}}});
+}
+if (ALL_CHARTS.histogram_0?.labels) {
+  const d=ALL_CHARTS.histogram_0;
+  makeChart('chartHist0',{type:'bar',data:{labels:d.labels,datasets:d.datasets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{grid:{color:'rgba(255,255,255,0.04)'}}}}});
+}
+
+{% if charts.sales_heatmap and charts.sales_heatmap.z %}
+(function(){const h=ALL_CHARTS.sales_heatmap;if(h?.z&&document.getElementById('plotHeatmap')){
+  Plotly.newPlot('plotHeatmap',[{type:'heatmap',z:h.z,x:h.x,y:h.y,colorscale:[[0,'#1e1e2e'],[0.5,'#6366f1'],[1,'#06b6d4']],hoverongaps:false}],
+  {paper_bgcolor:'transparent',plot_bgcolor:'transparent',font:{color:'#94a3b8',family:'Inter'},margin:{t:10,b:40,l:50,r:10}},{responsive:true,displayModeBar:false});
+}})();
+{% endif %}
+
+{% if charts.correlation and charts.correlation.x %}
+(function(){const c=ALL_CHARTS.correlation;if(c?.z&&document.getElementById('plotCorr')){
+  Plotly.newPlot('plotCorr',[{type:'heatmap',z:c.z,x:c.x,y:c.y,colorscale:'RdBu',zmid:0,zmin:-1,zmax:1,
+    text:c.z.map(r=>r.map(v=>v!==null?v.toFixed(2):'')),texttemplate:'%{text}',textfont:{size:10}}],
+  {paper_bgcolor:'transparent',plot_bgcolor:'transparent',font:{color:'#94a3b8',family:'Inter'},margin:{t:10,b:80,l:80,r:10}},{responsive:true,displayModeBar:false});
+}})();
+{% endif %}
+
+// ── Tab switcher ─────────────────────────────────────────────────────────────
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  const pane=document.getElementById('tab-'+name);
+  if(pane) pane.classList.add('active');
+  if(btn) btn.classList.add('active');
+  if(name==='charts') setTimeout(()=>window.dispatchEvent(new Event('resize')),100);
+}
+
+// ── AI Report regeneration ────────────────────────────────────────────────────
+function regenerateAI() {
+  const btn = document.getElementById('regenBtn');
+  const bannerBtn = document.getElementById('bannerRegenBtn');
+  const loading = '<span class="spinner"></span> Generating AI report...';
+  if (btn) { btn.innerHTML = loading; btn.disabled = true; }
+  if (bannerBtn) { bannerBtn.innerHTML = loading; bannerBtn.disabled = true; }
+
+  fetch(AI_REPORT_URL, {method:'POST', headers:{'X-CSRFToken':CSRF_TOKEN,'Content-Type':'application/json'}})
+    .then(r=>r.json())
+    .then(data=>{
+      if (data.error) {
+        alert('AI generation failed:\n\n' + data.error);
+        if (btn) { btn.innerHTML='<i class="ph ph-arrows-clockwise"></i> Regenerate with AI'; btn.disabled=false; }
+        if (bannerBtn) { bannerBtn.innerHTML='<i class="ph ph-sparkle"></i> Upgrade to AI Report Now'; bannerBtn.disabled=false; }
+      } else {
+        const banner = document.getElementById('aiBanner');
+        if (banner) {
+          banner.style.background='rgba(16,185,129,.12)';
+          banner.style.borderColor='rgba(16,185,129,.3)';
+          banner.innerHTML='<div style="display:flex;align-items:center;gap:8px;color:#34d399;font-weight:600;"><i class="ph ph-check-circle" style="font-size:18px;"></i> AI report generated! Reloading...</div>';
+        }
+        setTimeout(()=>location.reload(), 900);
+      }
+    })
+    .catch(e=>{
+      alert('Network error: ' + e);
+      if (btn) { btn.innerHTML='<i class="ph ph-arrows-clockwise"></i> Regenerate with AI'; btn.disabled=false; }
+      if (bannerBtn) { bannerBtn.innerHTML='<i class="ph ph-sparkle"></i> Upgrade to AI Report Now'; bannerBtn.disabled=false; }
+    });
+}
+
+// ── Ask Data / NL Query ──────────────────────────────────────────────────────
+let chatCount = 0;
+
+function setQuestion(text) {
+  const inp = document.getElementById('askInput');
+  if(inp) {inp.value=text; inp.focus();}
+}
+
+// ── Autonomous AI Analyst ─────────────────────────────────────────────────
+function runAutonomousAnalysis() {
+  const btn = document.getElementById('autoBtn');
+  const resultDiv = document.getElementById('autoResult');
+  btn.innerHTML = '<span class="spinner"></span> Analyzing dataset...';
+  btn.disabled = true;
+  resultDiv.style.display = 'none';
+
+  fetch(AUTONOMOUS_URL, {
+    method: 'POST',
+    headers: {'X-CSRFToken': CSRF_TOKEN, 'Content-Type': 'application/json'},
+    body: JSON.stringify({})
+  })
+  .then(r => r.json())
+  .then(data => {
+    resultDiv.style.display = 'block';
+    if (data.error) {
+      resultDiv.innerHTML = `<div style="color:#f43f5e;">${escHtml(data.error)}</div>`;
+      return;
+    }
+    let html = '';
+    // Headline
+    if (data.headline) {
+      html += `<div style="font-size:14px;font-weight:700;color:var(--accent-cyan);margin-bottom:12px;padding:10px 14px;background:rgba(6,182,212,0.08);border-radius:8px;border-left:3px solid var(--accent-cyan);">${escHtml(data.headline)}</div>`;
+    }
+    // Executive summary
+    if (data.executive_summary) {
+      html += `<div style="font-size:13px;color:var(--text-secondary);margin-bottom:14px;line-height:1.6;">${escHtml(data.executive_summary)}</div>`;
+    }
+    // KPI insights
+    if (data.kpi_insights && data.kpi_insights.length > 0) {
+      html += '<div style="font-size:11px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;">Key Metrics</div>';
+      html += '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-bottom:14px;">';
+      data.kpi_insights.forEach(k => {
+        const statusColor = k.status === 'good' ? '#10b981' : k.status === 'warning' ? '#f59e0b' : '#f43f5e';
+        html += `<div style="background:var(--bg-card);padding:10px 12px;border-radius:8px;border-left:3px solid ${statusColor};">
+          <div style="font-size:11px;color:var(--text-muted);">${escHtml(k.kpi)}</div>
+          <div style="font-size:13px;font-weight:700;color:var(--text-primary);font-family:var(--font-mono);">${escHtml(k.value)}</div>
+          <div style="font-size:11px;color:var(--text-secondary);margin-top:3px;">${escHtml(k.insight)}</div>
+        </div>`;
+      });
+      html += '</div>';
+    }
+    // Top performers
+    if (data.top_performers && data.top_performers.length > 0) {
+      html += '<div style="font-size:11px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;">Top Performers</div>';
+      html += '<div style="margin-bottom:14px;">';
+      data.top_performers.forEach((t, i) => {
+        html += `<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
+          <div style="font-size:11px;font-weight:700;color:var(--accent-purple);width:20px;">#${i+1}</div>
+          <div style="flex:1;"><span style="color:var(--text-primary);font-weight:600;">${escHtml(t.category)}</span> <span style="color:var(--text-muted);font-size:11px;">${escHtml(t.metric)}: ${escHtml(String(t.value))}</span></div>
+          <div style="font-size:11px;color:var(--text-muted);">${escHtml(t.insight)}</div>
+        </div>`;
+      });
+      html += '</div>';
+    }
+    // Correlations
+    if (data.correlation_insights && data.correlation_insights.length > 0) {
+      html += '<div style="font-size:11px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;">Correlations Found</div>';
+      html += '<div style="margin-bottom:14px;">';
+      data.correlation_insights.forEach(c => {
+        const dir = c.direction === 'positive' ? '↑' : '↓';
+        html += `<div style="padding:7px 10px;background:var(--bg-card);border-radius:6px;margin-bottom:5px;font-size:12px;">
+          <span style="color:var(--accent-cyan);font-weight:600;">${dir} ${escHtml(c.columns)}</span>
+          <span style="color:var(--text-muted);margin-left:8px;">${escHtml(c.strength)} ${escHtml(c.direction)} correlation</span>
+          <div style="color:var(--text-secondary);margin-top:3px;">${escHtml(c.business_meaning)}</div>
+        </div>`;
+      });
+      html += '</div>';
+    }
+    // Anomalies
+    if (data.anomalies && data.anomalies.length > 0) {
+      html += '<div style="font-size:11px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;">Anomalies Detected</div>';
+      html += '<div style="margin-bottom:14px;">';
+      data.anomalies.forEach(a => {
+        const sevColor = a.severity === 'high' ? '#f43f5e' : a.severity === 'medium' ? '#f59e0b' : '#10b981';
+        html += `<div style="padding:7px 10px;background:var(--bg-card);border-radius:6px;margin-bottom:5px;border-left:3px solid ${sevColor};font-size:12px;">
+          <span style="font-weight:600;color:var(--text-primary);">${escHtml(a.finding)}</span>
+          <span style="color:${sevColor};font-size:10px;margin-left:8px;text-transform:uppercase;">${escHtml(a.severity)}</span>
+          <div style="color:var(--text-muted);margin-top:2px;">${escHtml(a.recommendation)}</div>
+        </div>`;
+      });
+      html += '</div>';
+    }
+    // Auto charts
+    if (data.charts && data.charts.length > 0) {
+      const autoChartId = 'autoChart_' + Date.now();
+      const firstChart = data.charts[0];
+      if (firstChart && firstChart.chart) {
+        html += `<div style="margin-top:10px;"><canvas id="${autoChartId}" height="200"></canvas></div>`;
+        resultDiv.innerHTML = html;
+        setTimeout(() => {
+          const canvas = document.getElementById(autoChartId);
+          if (canvas && firstChart.chart.labels) {
+            const cd = firstChart.chart;
+            const ct = cd.chart_type || 'bar';
+            new Chart(canvas, {
+              type: ct === 'doughnut' ? 'doughnut' : ct === 'pie' ? 'pie' : ct === 'line' ? 'line' : 'bar',
+              data: {labels: cd.labels, datasets: cd.datasets},
+              options: {responsive: true, maintainAspectRatio: false,
+                plugins: {legend: {position: 'top'}, title: {display: !!cd.title, text: cd.title || ''}},
+                scales: ct === 'doughnut' || ct === 'pie' ? {} : {x: {grid: {color: 'rgba(255,255,255,0.04)'}}, y: {grid: {color: 'rgba(255,255,255,0.04)'}}}}
+            });
+          }
+        }, 50);
+        return;
+      }
+    }
+    // Recommended analyses as follow-up pills
+    if (data.recommended_analyses && data.recommended_analyses.length > 0) {
+      html += '<div style="font-size:11px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;margin-top:10px;">Suggested Analyses</div>';
+      html += '<div class="follow-up-pills">';
+      data.recommended_analyses.forEach(r => {
+        html += `<button class="follow-up-pill" onclick="setQuestion(this.textContent)">${escHtml(r.question)}</button>`;
+      });
+      html += '</div>';
+    }
+    resultDiv.innerHTML = html;
+  })
+  .catch(e => {
+    resultDiv.style.display = 'block';
+    resultDiv.innerHTML = `<div style="color:#f43f5e;">Error: ${escHtml(String(e))}</div>`;
+  })
+  .finally(() => {
+    btn.innerHTML = '<i class="ph ph-sparkle"></i> Analyze My Dataset';
+    btn.disabled = false;
+  });
+}
+
+
+function sendQuestion() {
+  const inp = document.getElementById('askInput');
+  const question = inp ? inp.value.trim() : '';
+  if (!question) return;
+
+  const btn = document.getElementById('askBtn');
+  const empty = document.getElementById('askEmpty');
+  if(empty) empty.style.display='none';
+  btn.innerHTML='<span class="spinner"></span>';
+  btn.disabled=true;
+  inp.value='';
+
+  // Add user bubble
+  addChatBubble('user', question, null, []);
+
+  fetch(ASK_URL, {
+    method:'POST',
+    headers:{'X-CSRFToken':CSRF_TOKEN,'Content-Type':'application/json'},
+    body:JSON.stringify({question})
+  })
+  .then(r=>r.json())
+  .then(data=>{
+    if(data.error){
+      addChatBubble('ai', null, {error: data.error}, []);
+    } else {
+      addChatBubble('ai', data.answer_text, data, data.follow_up_questions||[]);
+    }
+  })
+  .catch(e=>addChatBubble('ai',null,{error:String(e)},[]))
+  .finally(()=>{btn.innerHTML='<i class="ph ph-paper-plane-tilt"></i> Ask';btn.disabled=false;});
+}
+
+function addChatBubble(role, text, data, followUps) {
+  chatCount++;
+  const container = document.getElementById('chatHistory');
+  const div = document.createElement('div');
+  div.className = 'chat-bubble ' + role;
+
+  if (role === 'user') {
+    div.innerHTML = `<div class="q"><i class="ph ph-user-circle"></i> You</div><div class="a">${escHtml(text)}</div>`;
+  } else if (data && data.error) {
+    div.innerHTML = `<div class="q" style="color:#f43f5e;"><i class="ph ph-robot"></i> DataPulse AI</div><div class="a" style="color:#f43f5e;">⚠ ${escHtml(data.error)}</div>`;
+  } else {
+    let html = `<div class="q"><i class="ph ph-robot"></i> DataPulse AI ${data?.ai_available ? '<span class="ai-badge" style="font-size:10px;padding:1px 7px;">AI</span>':''} ${data?.explained_by_ai ? '<span class="ai-badge" style="font-size:10px;padding:1px 7px;background:rgba(16,185,129,0.2);color:#34d399;">Explained</span>':''}</div>`;
+    html += `<div class="a">${escHtml(data?.answer_text||text||'')}</div>`;
+
+    // Business insight (from AI explanation of real results)
+    if (data?.business_insight) {
+      html += `<div style="margin-top:8px;padding:8px 12px;background:rgba(99,102,241,0.07);border-left:3px solid var(--accent-purple);border-radius:0 6px 6px 0;font-size:12px;color:var(--text-secondary);line-height:1.5;">${escHtml(data.business_insight)}</div>`;
+    }
+    // Trends detected
+    if (data?.trends && data.trends.length > 0) {
+      html += '<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;">';
+      data.trends.forEach(t => { html += `<span style="font-size:11px;padding:2px 8px;background:rgba(16,185,129,0.1);color:#34d399;border-radius:10px;">&#8599; ${escHtml(t)}</span>`; });
+      html += '</div>';
+    }
+
+    // Result data table
+    if (data?.data && Object.keys(data.data).length > 0) {
+      const rtype = data.result_type;
+      if (rtype === 'grouped' && data.data.grouped) {
+        const items = Object.entries(data.data.grouped).slice(0,10);
+        html += `<table class="result-data-table" style="margin-top:10px;"><thead><tr><th>${data.data.group_by||'Group'}</th><th>${data.data.agg||''}(${data.data.column||''})</th></tr></thead><tbody>`;
+        items.forEach(([k,v])=>{ html += `<tr><td>${escHtml(String(k))}</td><td>${typeof v==='number'?v.toLocaleString():escHtml(String(v))}</td></tr>`; });
+        html += `</tbody></table>`;
+      } else if (rtype === 'stats') {
+        const s = data.data;
+        html += `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">`;
+        ['count','total','mean','median','std','min','max'].forEach(k=>{
+          if(s[k]!==undefined) html+=`<div style="background:var(--bg-card);padding:6px 10px;border-radius:5px;font-size:11px;"><div style="color:var(--text-muted);">${k}</div><div style="font-family:var(--font-mono);color:var(--text-primary);">${typeof s[k]==='number'?s[k].toLocaleString():s[k]}</div></div>`;
+        });
+        html += `</div>`;
+      } else if (rtype === 'top_n' && data.data.top) {
+        const top = Array.isArray(data.data.top) ? data.data.top : Object.entries(data.data.top).map(([k,v])=>({label:k,value:v}));
+        html += `<table class="result-data-table" style="margin-top:10px;"><thead><tr><th>Rank</th><th>Label</th><th>Value</th></tr></thead><tbody>`;
+        top.slice(0,10).forEach((item, i)=>{ html += `<tr><td>#${i+1}</td><td>${escHtml(String(item.label||item[0]||''))}</td><td>${typeof (item.value||item[1])==='number'?(item.value||item[1]).toLocaleString():escHtml(String(item.value||item[1]||''))}</td></tr>`; });
+        html += `</tbody></table>`;
+      } else if (rtype === 'correlation_pair' && data.data.correlation !== null) {
+        const c = data.data;
+        html += `<div style="margin-top:10px;padding:10px 14px;background:var(--bg-card);border-radius:6px;font-family:var(--font-mono);font-size:12px;">r = ${c.correlation} (${c.interpretation})</div>`;
+      }
+    }
+
+    // Chart
+    const chartId = `askChart_${chatCount}`;
+    if (data?.chart && (data.chart.labels || data.chart.datasets || data.chart.z)) {
+      html += `<div style="margin-top:12px;"><canvas id="${chartId}" height="200"></canvas></div>`;
+    }
+
+    // Follow-ups
+    if (followUps?.length > 0) {
+      html += `<div class="follow-up-pills">`;
+      followUps.forEach(q=>{ html += `<button class="follow-up-pill" onclick="setQuestion(this.textContent)">${escHtml(q)}</button>`; });
+      html += `</div>`;
+    }
+
+    div.innerHTML = html;
+    container.appendChild(div);
+
+    // Render chart after DOM insert
+    if (data?.chart?.labels || data?.chart?.datasets) {
+      const canvas = document.getElementById(chartId);
+      if(canvas) {
+        const cd = data.chart;
+        const ct = cd.chart_type==='doughnut'?'doughnut':cd.chart_type==='pie'?'pie':cd.chart_type==='scatter'?'scatter':'bar';
+        new Chart(canvas, {type:ct, data:{labels:cd.labels,datasets:cd.datasets},
+          options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top'}},
+            scales:ct==='doughnut'||ct==='pie'?{}:{x:{grid:{color:'rgba(255,255,255,0.04)'}},y:{grid:{color:'rgba(255,255,255,0.04)'}}}}});
+      }
+    } else if (data?.chart?.z) {
+      // Plotly for heatmaps
+      const el = document.getElementById(chartId);
+      if(el) {
+        el.style.minHeight='250px';
+        const cd = data.chart;
+        Plotly.newPlot(chartId, [{type:'heatmap',z:cd.z,x:cd.x,y:cd.y,colorscale:'RdBu',zmid:0}],
+          {paper_bgcolor:'transparent',plot_bgcolor:'transparent',font:{color:'#94a3b8'},margin:{t:10,b:60,l:60,r:10}},{responsive:true,displayModeBar:false});
+      }
+    }
+    container.scrollTop = container.scrollHeight;
+    return;
+  }
+
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+function escHtml(str) {
+  return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Explorer ──────────────────────────────────────────────────────────────────
+let explorerChartInst = null;
+
+function toggleCol2() {
+  const t=document.getElementById('explorerType')?.value;
+  const w=document.getElementById('col2Wrap');
+  if(w) w.style.display=t==='scatter'?'block':'none';
+}
+
+function runExplorer() {
+  const col=document.getElementById('explorerCol')?.value;
+  const type=document.getElementById('explorerType')?.value||'histogram';
+  const col2=document.getElementById('explorerCol2')?.value||'';
+  if(!col) return;
+
+  const empty=document.getElementById('explorerEmpty');
+  if(empty) empty.style.display='none';
+
+  let url=`${EXPLORE_URL}?column=${encodeURIComponent(col)}&chart_type=${type}`;
+  if(type==='scatter'&&col2) url+=`&column2=${encodeURIComponent(col2)}`;
+
+  fetch(url).then(r=>r.json()).then(data=>{
+    if(data.error){alert(data.error);return;}
+    const title=document.getElementById('explorerTitle');
+    if(title) title.innerHTML=`<i class="ph ph-chart-bar"></i> ${col}`;
+    if(data.stats){
+      const sb=document.getElementById('explorerStatsBody');
+      const sw=document.getElementById('explorerStats');
+      if(sb&&sw){
+        sw.style.display='block';
+        sb.innerHTML=Object.entries(data.stats).map(([k,v])=>
+          `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:12px;"><span style="color:var(--text-muted);">${k}</span><span style="font-family:var(--font-mono);color:var(--text-secondary);">${v}</span></div>`
+        ).join('');
+      }
+    }
+    if(explorerChartInst){explorerChartInst.destroy();explorerChartInst=null;}
+    if(!data.chart?.labels&&!data.chart?.datasets) return;
+    const cd=data.chart;
+    const ct=cd.chart_type==='doughnut'?'doughnut':cd.chart_type==='pie'?'pie':cd.chart_type==='scatter'?'scatter':'bar';
+    explorerChartInst=new Chart(document.getElementById('explorerChart'),{type:ct,
+      data:{labels:cd.labels,datasets:cd.datasets},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:ct==='doughnut'||ct==='pie'?'right':'top'}},
+        scales:ct==='doughnut'||ct==='pie'?{}:{x:{grid:{color:'rgba(255,255,255,0.04)'}},y:{grid:{color:'rgba(255,255,255,0.04)'}}}}});
+  }).catch(e=>console.error(e));
+}
+
+// ── Forecast ─────────────────────────────────────────────────────────────────
+const FORECAST_URL = "{% url 'analytics:forecast' dataset_id=dataset.pk %}";
+let forecastChartInst = null;
+
+function runForecast() {
+  const periods = parseInt(document.getElementById('forecastPeriods')?.value||6);
+  const btn = document.getElementById('forecastBtn');
+  btn.innerHTML = '<span class="spinner"></span> Forecasting...';
+  btn.disabled = true;
+
+  fetch(FORECAST_URL, {
+    method: 'POST',
+    headers: {'X-CSRFToken': CSRF_TOKEN, 'Content-Type': 'application/json'},
+    body: JSON.stringify({periods})
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.error) { alert('Forecast error: ' + data.error); return; }
+    const chart = data.chart;
+    const summary = chart.forecast_summary || {};
+
+    // Show chart
+    document.getElementById('forecastEmpty').style.display = 'none';
+    document.getElementById('forecastChartWrap').style.display = 'block';
+    document.getElementById('forecastStats').style.display = '';
+
+    if (forecastChartInst) { forecastChartInst.destroy(); forecastChartInst = null; }
+    forecastChartInst = new Chart(document.getElementById('forecastChart'), {
+      type: 'line',
+      data: { labels: chart.labels, datasets: chart.datasets },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        spanGaps: false,
+        plugins: { legend: { position: 'top' }, tooltip: { mode: 'index', intersect: false } },
+        scales: {
+          x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { maxTicksLimit: 12 } },
+          y: { grid: { color: 'rgba(255,255,255,0.04)' } }
+        }
+      }
+    });
+
+    // Stats
+    const dir = summary.trend_direction;
+    document.getElementById('forecastTrend').innerHTML =
+      dir === 'up' ? '<span style="color:#10b981;">↑ Up</span>' :
+      dir === 'down' ? '<span style="color:#ef4444;">↓ Down</span>' :
+      '<span style="color:#94a3b8;">→ Flat</span>';
+    document.getElementById('forecastR2').textContent = summary.r_squared ? summary.r_squared.toFixed(3) : '—';
+    const pct = summary.pct_change_forecast;
+    document.getElementById('forecastPct').innerHTML =
+      pct !== undefined ? `<span style="color:${pct >= 0 ? '#10b981' : '#ef4444'}">${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%</span>` : '—';
+
+    // Seasonality
+    const s = data.seasonality;
+    if (s && s.detected) {
+      document.getElementById('seasonalityCard').style.display = '';
+      document.getElementById('seasonalityText').textContent = s.description;
+    }
+  })
+  .catch(e => alert('Forecast request failed: ' + e))
+  .finally(() => { btn.innerHTML = '<i class="ph ph-chart-line-up"></i> Generate Forecast'; btn.disabled = false; });
+}
+
+</script>
+{% endblock %}

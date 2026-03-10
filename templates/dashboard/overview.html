@@ -1,0 +1,228 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Dashboard — DataPulse{% endblock %}
+{% block page_title %}Overview{% endblock %}
+{% block nav_dashboard %}active{% endblock %}
+
+{% block content %}
+
+<!-- ── Welcome Header ─────────────────────────────────────────────────────── -->
+<div class="animate-in" style="margin-bottom:28px;">
+  <div style="display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+    <div>
+      <h1 style="font-size:24px;font-weight:800;color:var(--text-primary);margin:0;">
+        Hello, {{ user.first_name }} 👋
+      </h1>
+      <p style="font-size:14px;color:var(--text-secondary);margin:4px 0 0;">
+        Here's what's happening with your data today.
+      </p>
+    </div>
+    <a href="{% url 'datasets:upload' %}" class="btn-primary-custom">
+      <i class="ph ph-upload-simple"></i> Upload Dataset
+    </a>
+  </div>
+</div>
+
+<!-- ── Onboarding Banner ──────────────────────────────────────────────────── -->
+{% if not onboarding.uploaded_dataset %}
+<div class="animate-in delay-1" style="background:linear-gradient(135deg,rgba(124,111,247,0.1),rgba(34,211,238,0.05));border:1px solid rgba(124,111,247,0.3);border-radius:var(--radius-md);padding:20px 24px;margin-bottom:24px;display:flex;align-items:center;gap:16px;">
+  <div style="width:48px;height:48px;background:linear-gradient(135deg,var(--accent-purple),var(--accent-cyan));border-radius:var(--radius-md);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;">🚀</div>
+  <div style="flex:1;">
+    <div style="font-weight:700;color:var(--text-primary);margin-bottom:4px;">Get started: Upload your first dataset</div>
+    <div style="font-size:13px;color:var(--text-secondary);">Upload a CSV or Excel file to generate automated insights, charts, and business intelligence.</div>
+  </div>
+  <a href="{% url 'datasets:upload' %}" class="btn-primary-custom" style="flex-shrink:0;">
+    Start <i class="ph ph-arrow-right"></i>
+  </a>
+</div>
+{% endif %}
+
+<!-- ── KPI Stats Row ───────────────────────────────────────────────────────── -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-lg-3">
+    <div class="stat-card purple animate-in delay-1">
+      <div class="stat-icon purple"><i class="ph ph-database"></i></div>
+      <div class="stat-value">{{ total_datasets }}</div>
+      <div class="stat-label">Total Datasets</div>
+      {% if datasets_last_30d > 0 %}
+      <div class="stat-change up"><i class="ph ph-arrow-up"></i> {{ datasets_last_30d }} this month</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="stat-card cyan animate-in delay-2">
+      <div class="stat-icon cyan"><i class="ph ph-lightning"></i></div>
+      <div class="stat-value">{{ total_insights }}</div>
+      <div class="stat-label">Insights Generated</div>
+      {% if ready_datasets > 0 %}
+      <div class="stat-change up"><i class="ph ph-check-circle"></i> {{ ready_datasets }} datasets ready</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="stat-card emerald animate-in delay-3">
+      <div class="stat-icon emerald"><i class="ph ph-shield-check"></i></div>
+      <div class="stat-value">{{ avg_quality_score }}%</div>
+      <div class="stat-label">Avg Data Quality</div>
+      {% if avg_quality_score >= 80 %}
+      <div class="stat-change up">Excellent quality</div>
+      {% elif avg_quality_score >= 60 %}
+      <div class="stat-change" style="color:var(--accent-amber);">Room to improve</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="stat-card amber animate-in delay-4">
+      <div class="stat-icon amber"><i class="ph ph-hard-drives"></i></div>
+      <div class="stat-value">{{ storage_used_mb }}MB</div>
+      <div class="stat-label">Storage Used</div>
+      <div class="stat-change" style="color:var(--text-muted);">of {{ storage_quota_mb }}MB quota</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Main Grid ──────────────────────────────────────────────────────────── -->
+<div class="row g-3">
+
+  <!-- Recent Datasets -->
+  <div class="col-lg-7">
+    <div class="card animate-in delay-2">
+      <div class="card-header">
+        <span class="card-title"><i class="ph ph-database" style="margin-right:8px;color:var(--accent-purple);"></i>Recent Datasets</span>
+        <a href="{% url 'datasets:list' %}" style="font-size:12px;color:var(--text-muted);">View all →</a>
+      </div>
+      <div class="card-body" style="padding:0;">
+        {% if recent_datasets %}
+        <table class="table-custom">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Type</th>
+              <th>Rows</th>
+              <th>Status</th>
+              <th>Quality</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for ds in recent_datasets %}
+            <tr>
+              <td>
+                <a href="{% url 'datasets:detail' pk=ds.pk %}" style="color:var(--text-primary);font-weight:600;font-size:13px;">{{ ds.name|truncatechars:28 }}</a>
+                <div style="font-size:11px;color:var(--text-muted);font-family:var(--font-mono);">{{ ds.created_at|date:"M d, Y" }}</div>
+              </td>
+              <td>
+                <span style="font-family:var(--font-mono);font-size:11px;color:var(--accent-cyan);background:rgba(34,211,238,0.08);padding:2px 7px;border-radius:3px;text-transform:uppercase;">{{ ds.file_type }}</span>
+              </td>
+              <td style="font-family:var(--font-mono);font-size:12px;">{{ ds.row_count|default:"-"|intcomma }}</td>
+              <td>
+                <span class="badge-status {{ ds.status }}">
+                  <span class="badge-dot"></span>
+                  {{ ds.get_status_display }}
+                </span>
+              </td>
+              <td>
+                {% if ds.data_quality_score > 0 %}
+                <span style="font-family:var(--font-mono);font-size:12px;color:{% if ds.data_quality_score >= 80 %}var(--accent-emerald){% elif ds.data_quality_score >= 60 %}var(--accent-amber){% else %}var(--accent-rose){% endif %};">
+                  {{ ds.data_quality_score|floatformat:0 }}%
+                </span>
+                {% else %}—{% endif %}
+              </td>
+              <td>
+                {% if ds.is_ready %}
+                <a href="{% url 'analytics:results' dataset_id=ds.pk %}" class="btn-outline-custom" style="padding:4px 10px;font-size:11px;">View</a>
+                {% else %}
+                <form method="post" action="{% url 'analytics:run' dataset_id=ds.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn-primary-custom" style="padding:4px 10px;font-size:11px;">Analyze</button>
+                </form>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div style="padding:48px;text-align:center;">
+          <div style="font-size:48px;margin-bottom:12px;">📂</div>
+          <div style="font-weight:600;color:var(--text-secondary);margin-bottom:8px;">No datasets yet</div>
+          <div style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">Upload your first CSV or Excel file to get started.</div>
+          <a href="{% url 'datasets:upload' %}" class="btn-primary-custom">Upload Dataset</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Right column -->
+  <div class="col-lg-5">
+
+    <!-- Recent Insights -->
+    <div class="card animate-in delay-3 mb-3">
+      <div class="card-header">
+        <span class="card-title"><i class="ph ph-lightbulb" style="margin-right:8px;color:var(--accent-amber);"></i>Latest Insights</span>
+      </div>
+      <div class="card-body" style="padding:12px;">
+        {% if recent_insights %}
+          {% for insight in recent_insights %}
+          <div class="insight-card mb-2">
+            <div style="display:flex;align-items:flex-start;gap:10px;">
+              <div class="insight-icon" style="background:rgba({% if insight.color == 'success' %}16,185,129{% elif insight.color == 'warning' %}245,158,11{% elif insight.color == 'danger' %}244,63,94{% elif insight.color == 'primary' %}99,102,241{% else %}34,211,238{% endif %},0.12);color:var(--accent-{% if insight.color == 'success' %}emerald{% elif insight.color == 'warning' %}amber{% elif insight.color == 'danger' %}rose{% elif insight.color == 'primary' %}purple{% else %}cyan{% endif %});flex-shrink:0;">
+                <i class="ph ph-{{ insight.icon }}"></i>
+              </div>
+              <div>
+                <div class="insight-title">{{ insight.title }}</div>
+                <div class="insight-body">{{ insight.body|truncatechars:100 }}</div>
+                <div class="insight-value">{{ insight.dataset.name }} · {{ insight.created_at|date:"M d" }}</div>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div style="padding:24px;text-align:center;color:var(--text-muted);font-size:13px;">
+            <i class="ph ph-lightbulb" style="font-size:32px;display:block;margin-bottom:8px;color:var(--border-light);"></i>
+            Insights will appear after you run analytics.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Plan Usage -->
+    <div class="card animate-in delay-4">
+      <div class="card-header">
+        <span class="card-title"><i class="ph ph-gauge" style="margin-right:8px;color:var(--accent-cyan);"></i>Plan Usage</span>
+        <span style="font-size:11px;color:var(--accent-purple);font-family:var(--font-mono);font-weight:600;text-transform:uppercase;">{{ user.plan }}</span>
+      </div>
+      <div class="card-body">
+        <div style="margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;">
+            <span style="color:var(--text-secondary);">Datasets</span>
+            <span style="font-family:var(--font-mono);color:var(--text-muted);">{{ total_datasets }} / {{ plan_limits.datasets }}</span>
+          </div>
+          <div class="progress-custom">
+            <div class="progress-bar-custom" style="background:var(--accent-purple);width:{% if plan_limits.datasets > 0 %}{% widthratio total_datasets plan_limits.datasets 100 %}{% else %}0{% endif %}%;"></div>
+          </div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;">
+            <span style="color:var(--text-secondary);">Storage</span>
+            <span style="font-family:var(--font-mono);color:var(--text-muted);">{{ storage_used_mb }}MB / {{ storage_quota_mb }}MB</span>
+          </div>
+          <div class="progress-custom">
+            <div class="progress-bar-custom" style="background:linear-gradient(90deg,var(--accent-cyan),var(--accent-purple));width:{% if storage_quota_mb > 0 %}{% widthratio storage_used_mb storage_quota_mb 100 %}{% else %}0{% endif %}%;"></div>
+          </div>
+        </div>
+        {% if user.plan == 'free' %}
+        <div style="margin-top:16px;padding:12px;background:rgba(124,111,247,0.06);border:1px solid rgba(124,111,247,0.2);border-radius:var(--radius-sm);text-align:center;">
+          <div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;">Unlock more datasets, storage & features</div>
+          <a href="#" class="btn-primary-custom" style="font-size:12px;padding:7px 14px;">Upgrade Plan</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}
